@@ -11,7 +11,7 @@
   background: #0a0d12;
   border-radius: 10px;
   /* Asymmetric padding: minimal on the left so the line + nodes sit
-   * close to the column edge (operator field report 2026-06-10: the
+   * close to the column edge (field report 2026-06-10: the
    * old 18-px L padding was stacking with the section's p-4 → ~8 px
    * of visible drift). Right padding kept for breathing room.
    * 2026-06-19: top trimmed 20→6px — the options row sat too far below
@@ -27,7 +27,7 @@
  * negative-x absolute children. Keeping everything positive ⇒ visible.
  *
  * `padding-top: 8px` gives the first node ~6 px of breathing room
- * below the header (operator field report 2026-06-10: "el primero
+ * below the header (field report 2026-06-10: "el primero
  * estaba muy pegado arriba"). */
 .rt-timeline {
   position: relative;

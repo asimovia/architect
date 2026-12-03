@@ -37,7 +37,7 @@ const ALLOWED_EXACT = new Set<string>([
   // uiStore per-browser preferences (state/ui.ts KEYS). 2026-06-13 —
   // these were being WIPED on every boot because the allowlist
   // predated them: rail widths, collapsed state, active tab/zone,
-  // filters, etc. didn't survive a refresh. Operator field report:
+  // filters, etc. didn't survive a refresh. Field report:
   // "si reduzco una columna, si la muevo… debes guardarlo en el
   // localStorage". Each must match KEYS in state/ui.ts exactly.
   'mc-active-tab',

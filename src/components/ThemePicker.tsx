@@ -113,7 +113,7 @@ export default function ThemePicker() {
             border: '1px solid rgba(120, 130, 150, 0.45)',
             'backdrop-filter': 'blur(12px)',
             /* Strong drop shadow so the panel reads CLEARLY above the
-             * dim cockpit background. Operator field report 2026-06-10:
+             * dim cockpit background. Field report 2026-06-10:
              * the prior popover blended with the page. */
             'box-shadow':
               '0 24px 48px -8px rgba(0, 0, 0, 0.75), 0 8px 16px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.04) inset, 0 0 48px -4px color-mix(in srgb, var(--theme-accent-bright) 18%, transparent)',

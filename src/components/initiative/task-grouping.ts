@@ -9,7 +9,7 @@ export const PHASE_ORDER = ['foundation', 'setup', 'build', 'test', 'docs', 'shi
  * Pre-2026-07-11 this bucketed by status first (active → top, done →
  * bottom). That silently rewrote the roadmap: as a queue ran, finished
  * tasks sank to the bottom and pending ones floated up, so the list no
- * longer matched the order the operator curated. Operator field report:
+ * longer matched the order the operator curated. Field report:
  * "las desordenan — quiero que el orden manual sea el que mando". Now
  * status is a per-row *tint* only (the glyph + colour on each row already
  * distinguishes done/working/pending); the vertical order stays put, so a

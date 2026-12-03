@@ -2,7 +2,7 @@
 #
 # Subdomain:  architect.meshkore.com
 # (alias)     meshkore.com/portal → 301 → architect.meshkore.com
-# Account:    <cf-account-id> (<redacted-email>)
+# Account:    set via CLOUDFLARE_ACCOUNT_ID (not committed)
 # Project:    meshkore-portal
 #
 # Build:      Solid + Vite + Tailwind → dist/

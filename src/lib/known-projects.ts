@@ -359,9 +359,8 @@ export function upsert(input: Partial<KnownProject> & { port: number; base: stri
  * was removed from the known list.
  *
  * V84 — was previously just removing from `mc-known-projects-v1`,
- * which left zombie aliases / tokens / view state. The operator
- * complained about "limpia el localStorage correctamente"; this is
- * the fix.
+ * which left zombie aliases / tokens / view state; this removes
+ * every localStorage key that belongs to the project.
  */
 export function forget(target: { cluster_id?: string; port?: number }): boolean {
   const arr = readRaw();

@@ -8,7 +8,7 @@
  * `--progress` (0..1) drives the conic-gradient ring around the circle.
  *
  * The archive control uses stroke SVGs, not 🗃 / ↺ emoji: those rendered
- * inconsistently across fonts (operator field report 2026-06-20).
+ * inconsistently across fonts (field report 2026-06-20).
  */
 
 import { Show } from 'solid-js';

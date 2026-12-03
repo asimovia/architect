@@ -38,7 +38,7 @@ export default function ChatRail() {
   // V107.38 — Rail ordering, rewritten clean. The previous version
   // sorted custom + services + architects EACH by `last_activity_at`,
   // which meant an idle agent jumped slots the moment it started
-  // working (operator field report 2026-06-08: A099 was 4th, started
+  // working (field report 2026-06-08: A099 was 4th, started
   // working, instantly moved to 2nd). Activity should never reorder
   // the rail — operators rely on positional muscle memory.
   //

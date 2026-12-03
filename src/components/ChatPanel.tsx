@@ -48,7 +48,7 @@ export default function ChatPanel() {
   // "sube, baja, append al cambiar de agente" was a module-closure
   // `lastLiveStreamId` shared across convs.
   //
-  // 2026-06-12 — operator field report: "cuando empieza a escribir
+  // 2026-06-12 — field report: "cuando empieza a escribir
   // la gente, lo hace por debajo, no estamos gestionando la zona
   // visible". The CSR5 effect only scrolled on conv-switch and on
   // the FIRST appearance of a new stream — once `lastLiveStreamId`

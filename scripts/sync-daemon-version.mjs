@@ -31,7 +31,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '..', '..');
 
 // CVS1 (2026-06-12) — Prefer the canonical daemon source over the
-// cluster's auto-updated copy. Operator field report 2026-06-12:
+// cluster's auto-updated copy. Field report 2026-06-12:
 // MeshKore Core cluster was down → its `.meshkore/scripts/daemon.py`
 // stayed at py-1.12.24 from yesterday. The prebuild read that file
 // and baked an EXPECTED_DAEMON_VERSION two minors behind into the
@@ -76,7 +76,7 @@ const m = daemonSrc.match(/^DAEMON_VERSION\s*=\s*"([^"]+)"/m);
 if (!m) fail(`DAEMON_VERSION marker not found in ${daemonPath}`);
 let daemonVersion = m[1];
 
-// ── PUBLISH-SURFACE GATE (2026-09-13, operator field report) ──────────────
+// ── PUBLISH-SURFACE GATE (2026-09-13, field report) ──────────────
 //
 // The loop this prevents, seen on MeshKore Server 2026-09-13:
 //

@@ -34,7 +34,6 @@ So it now lives at the project root as a peer of `api/`, `daemon/`,
 |---|---|
 | Production URL | <https://architect.meshkore.com> |
 | Cloudflare Pages project | `meshkore-portal` |
-| Account | `<cf-account-id>` (<redacted-email>) |
 | Build output | `dist/` (`vite build`) |
 | DNS | CNAME `architect` → `meshkore-portal.pages.dev` |
 

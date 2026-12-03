@@ -6,10 +6,7 @@
  * is currently running and detects when a newer cockpit has been
  * deployed.
  *
- * Operator's complaint: "Aquí hay algo desactualizado y, sobre todo,
- * hay algo que no controla bien si estamos actualizados o no. […]
- * tenemos problemas con la gestión de actualizaciones desde el
- * frontend." The cockpit had no way to know when CF Pages was
+ * The cockpit had no way to know when CF Pages was
  * serving a newer bundle — every fix required a manual hard refresh
  * and the operator had no signal that a refresh was even needed.
  *

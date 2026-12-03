@@ -63,7 +63,7 @@ type SnapshotConv = ChatConvSummary & {
  *  `member` matters most: a conv bound server-side before the field was
  *  surfaced here never sent `member`, so `_member_dispatch_prep` never
  *  ran and the member's client/model/provider dial had NO EFFECT on its
- *  chat turns (operator field report 2026-07-13). */
+ *  chat turns (field report 2026-07-13). */
 function seedOrHealMeta(c: ChatConvSummary): void {
   const existing = state.convMeta[c.conv];
   if (!existing) {

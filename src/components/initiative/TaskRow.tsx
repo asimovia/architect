@@ -1,6 +1,6 @@
 /**
  * TaskRow — one task on the roadmap timeline (V107.43 redesign,
- * operator field report 2026-06-13).
+ * field report 2026-06-13).
  *
  * Reading left → right (people scan from the left):
  *

@@ -55,7 +55,7 @@ export default function ChatComposer(props: {
   const grow = () => {
     if (!taEl) return;
     taEl.style.height = 'auto';
-    // 2026-06-10 — operator field report: 180 px (≈3 lines) was too
+    // 2026-06-10 — field report: 180 px (≈3 lines) was too
     // tight while the agent is mid-stream. Bumped to 300 px (≈5-6
     // lines) so the operator can read what they're typing without
     // scrolling. Beyond that height the textarea overflows internally.
