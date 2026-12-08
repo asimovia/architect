@@ -18,7 +18,7 @@
 import { createEffect, createMemo, createSignal, onCleanup, untrack } from 'solid-js';
 import { chatStore } from '~/state/chat';
 import { daemonStore } from '~/state/daemon';
-import { serverStore } from '~/state/server';
+import { projectStore } from '~/state/project';
 import { isDaemonBehind } from '~/lib/version';
 
 /**
@@ -49,14 +49,14 @@ export interface BootGate {
 
 function createBootGate(): BootGate {
   // Track boolean readiness, NOT snapshot object identity:
-  // `serverStore.state.snapshot` is replaced on every roadmap refresh, so
+  // `projectStore.state.snapshot` is replaced on every roadmap refresh, so
   // reading it directly in the grace effect restarted the timer forever
   // and BootingPanel hung whenever /chat/snapshot was slow.
   const has = (v: unknown): boolean => v !== null && v !== undefined;
-  const snapReady = createMemo(() => has(serverStore.state.snapshot));
+  const snapReady = createMemo(() => has(projectStore.state.snapshot));
   const chatReady = createMemo(() => has(chatStore.state.convsHydratedAt));
   const snapFailed = createMemo(
-    () => !has(serverStore.state.snapshot) && has(serverStore.state.error),
+    () => !has(projectStore.state.snapshot) && has(projectStore.state.error),
   );
 
   const [chatGraceElapsed, setChatGraceElapsed] = createSignal(false);
@@ -84,7 +84,7 @@ function createBootGate(): BootGate {
     // and nothing else. `byCluster[id]` is rewritten on every refresh
     // tick, and tracking it would restart the hard-grace timer forever —
     // the same shape as the bug the chat grace comment above describes.
-    untrack(() => setRoadmapFromCache(!!id && has(serverStore.state.byCluster[id]?.snapshot)));
+    untrack(() => setRoadmapFromCache(!!id && has(projectStore.state.byCluster[id]?.snapshot)));
     setHardGraceElapsed(false);
     const t = setTimeout(() => setHardGraceElapsed(true), BOOT_HARD_GRACE_MS);
     onCleanup(() => clearTimeout(t));

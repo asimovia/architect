@@ -1,45 +1,19 @@
 /**
- * DiagramsPanel — DIAGRAMS subtab (M4.4). Lists every mermaid source
- * declared on the active scope's primary doc, renders the selected
- * one inline. Mermaid module is CDN-loaded lazily (see cdn-loaders).
+ * DiagramsPanel — DIAGRAMS subtab (M4.4). Lists the mermaid sources kept
+ * under the active scope's doc, renders the selected one inline. Mermaid
+ * is CDN-loaded lazily (see cdn-loaders).
  */
 
 import { createMemo, createResource, createSignal, For, Show } from 'solid-js';
-import { serverStore } from '~/state/server';
-import { renderDiagram, type DiagramRef } from '~/lib/diagram-render';
-import { findProjectDoc, isProjectDocScope } from '~/components/modules-tree/doc-index';
-
-interface Doc {
-  category: string;
-  slug: string;
-  diagrams?: DiagramRef[];
-}
-
-function activeDiagrams(snapshot: unknown, scope: string | null): DiagramRef[] {
-  const tree = (snapshot as { docs?: { tree?: Array<{ items: Doc[] }> } } | null)?.docs?.tree ?? [];
-  const flat = tree.flatMap((c) => c.items);
-  let doc: Doc | undefined;
-  if (!scope) {
-    doc =
-      flat.find((d) => d.category === 'architecture' && d.slug === 'cluster-layout') ??
-      flat.find((d) => d.category === 'architecture') ??
-      flat[0];
-  } else if (isProjectDocScope(scope)) {
-    // V86i — project-level doc scope.
-    const ref = findProjectDoc(scope);
-    doc = ref ? flat.find((d) => d.category === ref.category && d.slug === ref.slug) : undefined;
-  } else {
-    doc = flat.find((d) => d.category === 'modules' && d.slug === scope);
-  }
-  return doc?.diagrams ?? [];
-}
+import { renderDiagram } from '~/lib/diagram-render';
+import { diagramsForScope, type DiagramRef } from '~/components/modules-tree/doc-index';
 
 function kindIcon(kind: string): string {
   return kind === 'sequence' ? '⟿' : kind === 'schema' ? '⌑' : kind === 'flow' ? '⇢' : '◇';
 }
 
 export default function DiagramsPanel(props: { moduleId: string | null }) {
-  const diagrams = createMemo(() => activeDiagrams(serverStore.state.snapshot, props.moduleId));
+  const diagrams = createMemo(() => diagramsForScope(props.moduleId));
   const [activeSlug, setActiveSlug] = createSignal<string | null>(null);
 
   const current = createMemo<DiagramRef | null>(() => {
@@ -56,7 +30,8 @@ export default function DiagramsPanel(props: { moduleId: string | null }) {
       when={diagrams().length > 0}
       fallback={
         <div class="text-gray-500 text-sm px-4 py-6">
-          No diagrams declared for this scope. Add a `diagrams:` block to the doc frontmatter.
+          No diagrams for this scope. Diagrams are mermaid sources stored as
+          records under their doc: <span class="font-mono">docs/&lt;category&gt;/&lt;slug&gt;/diagrams/&lt;name&gt;.mmd</span>.
         </div>
       }
     >
@@ -88,9 +63,6 @@ export default function DiagramsPanel(props: { moduleId: string | null }) {
               <span class="text-[10px] uppercase tracking-wider text-gray-500 font-mono">
                 {current()!.kind}
               </span>
-              <Show when={current()!.description}>
-                <span class="text-xs text-gray-400">{current()!.description}</span>
-              </Show>
             </header>
             <Show
               when={svg() !== undefined}

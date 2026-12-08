@@ -71,7 +71,7 @@ const ALLOWED_PREFIXES = [
   'mc-conv-meta-v1::',   // convMeta cache (daemon snapshot is source of truth;
                           // chatStore.hydrateFromSnapshot prunes stale entries
                           // every boot — kept for fast first-paint only)
-  'mc-snap-v1::',        // AX7 — size-capped /state + /chat/snapshot copy per
+  'mc-snap-v1::',        // AX7 — size-capped project + /chat/snapshot copy per
                           // cluster (lib/snapshot-cache.ts), replayed STALE at
                           // bind time so a reload paints before the network
                           // lands. Daemon data always overwrites it.

@@ -1,20 +1,20 @@
 import { For, Show } from 'solid-js';
-import type { ServerModule } from '~/state/server';
+import type { ModuleRow } from '~/state/project';
 import { moduleDocFlags } from '~/components/modules-tree/doc-index';
 import { MODULES_COUNT_MIN_PX } from '~/components/modules-tree/widths';
 import { uiStore } from '~/state/ui';
 
 export interface ModuleTreeIndex {
-  byParent: Map<string, ServerModule[]>;
-  byId: Map<string, ServerModule>;
+  byParent: Map<string, ModuleRow[]>;
+  byId: Map<string, ModuleRow>;
   /** Per-module rolled-up task counts. `active` = open/queued (broad);
-   *  `inProgress` = actually being worked (status in-progress/doing) —
+   *  `inProgress` = actually being worked (a live conv on the task) —
    *  the narrow signal that drives the row's live dot. */
   agg: Map<string, { total: number; active: number; inProgress: number }>;
 }
 
 export default function ModuleNode(props: {
-  mod: ServerModule;
+  mod: ModuleRow;
   depth: number;
   tree: ModuleTreeIndex;
   expanded: Set<string>;
@@ -36,9 +36,8 @@ export default function ModuleNode(props: {
   const showCount = () => uiStore.state.modulesRailWidth >= MODULES_COUNT_MIN_PX;
   const hasKids = () => kids().length > 0;
   // V86i — context + diagram presence flags. The module is "documented"
-  // if the daemon serves a README under docs/modules/<id>.md; that doc
-  // can carry an inline `diagrams:` block that we surface as the orange
-  // marker on the right edge of the row.
+  // when the project holds `docs/modules/<id>`; diagrams stored under that
+  // doc light the orange marker on the right edge of the row.
   const docFlags = () => moduleDocFlags().get(props.mod.id) ?? { hasContext: false, hasDiagrams: false };
 
   return (
@@ -77,13 +76,13 @@ export default function ModuleNode(props: {
           class="w-1.5 h-1.5 rounded-full flex-shrink-0"
           classList={{ 'bg-emerald-400 mod-dot-live': inProgress(), 'bg-gray-700': !inProgress() }}
         />
-        <span class="truncate flex-1" title={props.mod.id}>{props.mod.name ?? props.mod.id}</span>
+        <span class="truncate flex-1" title={props.mod.id}>{props.mod.title ?? props.mod.id}</span>
 
-        {/* Context indicator — blue. Module has a README under docs/. */}
+        {/* Context indicator — blue. Module has a context doc. */}
         <Show when={docFlags().hasContext}>
           <span
             aria-label="has context doc"
-            title="Has context / README — open in CONTEXT tab"
+            title="Has a context doc"
             class="w-1.5 h-1.5 rounded-full flex-shrink-0 bg-blue-400/80"
           />
         </Show>

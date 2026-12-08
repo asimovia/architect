@@ -116,9 +116,8 @@ function onUnarchived(conv: string): void {
 }
 
 /** LAL4 (py-1.13.0) — the daemon parses `⟦anchor⟧ {...}` from agent
- *  output and emits this so the roadmap row lights up without a /state
- *  poll. The daemon also rebuilds state after writing the files, so the
- *  existing `state.rebuilt` flow picks the new rows up. */
+ *  output and emits this so the roadmap row lights up without waiting
+ *  for a project re-read; the project change feed picks the new rows up. */
 function onAnchored(conv: string, ev: DaemonEvent): void {
   setState('convs', conv, (prev) => ({
     ...baseSummary(conv, prev, str(ev.ts)),

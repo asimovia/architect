@@ -20,7 +20,7 @@
 import { onMount, onCleanup, createEffect } from 'solid-js';
 import { storyStore, type StoryRun } from '~/state/story';
 import { daemonStore } from '~/state/daemon';
-import { serverStore, allTasks } from '~/state/server';
+import { projectStore, allTasks } from '~/state/project';
 import { log } from '~/lib/log';
 
 const ADVANCE_GRACE_MS = 3000;
@@ -33,22 +33,23 @@ function buildPrompt(taskId: string, initiativeTitle: string, cursor: number, to
       `[story-run · step ${stepLabel}]`,
       ``,
       `Work on task \`${taskId}\` from initiative "${initiativeTitle}".`,
-      `Open the task file under .meshkore/modules/<module>/tasks/${taskId}*.md, do the work,`,
-      `mark it status: done, append a 1-line summary to the daily log, post a 1-sentence`,
-      `summary here, then STOP and wait for the next instruction.`,
+      `Read it with \`python3 .meshkore/tool/meshkore.py show ${taskId}\`, do the work,`,
+      `mark it done (\`meshkore.py set ${taskId} status=done\`), add a 1-line diary entry`,
+      `(\`meshkore.py log "<summary>"\`), post a 1-sentence summary here, then STOP and`,
+      `wait for the next instruction.`,
     ].join('\n');
   }
   const titleLine = t.title ? ` — ${t.title}` : '';
-  const cat = t.category ? ` (module: ${t.category})` : '';
+  const cat = t.module ? ` (module: ${t.module})` : '';
   return [
     `[story-run · step ${stepLabel} of "${initiativeTitle}"]`,
     ``,
     `Work on task \`${t.id}\`${titleLine}${cat}.`,
     ``,
     `Steps:`,
-    `1. Open the task file under \`.meshkore/modules/${t.category ?? '<module>'}/tasks/\` and read its body.`,
+    `1. Read the task: \`python3 .meshkore/tool/meshkore.py show ${t.id}\`.`,
     `2. Do the work described under "Done when" / the task body. Edit files as needed.`,
-    `3. Mark the task \`status: done\` in its frontmatter.`,
+    `3. Mark it done: \`python3 .meshkore/tool/meshkore.py set ${t.id} status=done\`.`,
     `4. Post a 1-sentence summary of what you did here in chat.`,
     `5. STOP and wait — the story runner will dispatch the next task automatically.`,
     ``,
@@ -154,7 +155,7 @@ export default function StoryRunner() {
         log.info('story: grace expired, advancing optimistically');
         const c = daemonStore.state.client;
         const id = daemonStore.state.activeId;
-        if (c && id) void serverStore.refreshNow(c, id);
+        if (c && id) void projectStore.refreshNow(c, id);
         if (c) {
           void (async () => {
             await storyStore.advance(c, r2.id, r2.cursor + 1);
@@ -180,16 +181,11 @@ export function collectStoryTaskIds(initiativeId: string): string[] {
   const tasks = allTasks().filter((t) => t.initiative === initiativeId);
   const bucket = { active: [] as string[], next: [] as string[], planned: [] as string[] };
   for (const t of tasks) {
-    // V106.4 — pending-operator tasks are intentionally NOT dispatched.
-    // The architect (py-1.10.7) marks them when code-side prep is done
-    // and only an operator action remains (fund wallet, paste creds,
-    // run wrangler deploy). Re-dispatching them would just produce the
-    // same blocked turn. The operator clears them by doing the action
-    // and flipping the status manually (or the next pass picks them up
-    // once the missing piece lands).
-    if (t.status === 'done' || t.status === 'cancelled') continue;
-    if (t.status === 'pending-operator' || t.status === 'pending_operator') continue;
-    if (t.status === 'active' || t.status === 'in_progress') bucket.active.push(t.id);
+    // Blocked tasks wait on something outside the run (an operator action,
+    // a missing credential); re-dispatching them would repeat the same
+    // blocked turn.
+    if (t.status === 'done' || t.status === 'cancelled' || t.status === 'blocked') continue;
+    if (t.status === 'active') bucket.active.push(t.id);
     else if (t.status === 'next') bucket.next.push(t.id);
     else bucket.planned.push(t.id);
   }

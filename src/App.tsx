@@ -8,7 +8,7 @@
  *
  * AX15 / ST-9 — the daemon side-effect bus that used to live in this
  * component's body now lives in `lib/cluster-bind.ts`, and the
- * live-task overlay poll in `state/server.ts`. What is left here is
+ * live-task overlay poll + change feed in `state/project.ts`. What is left here is
  * wiring: boot probe → daemonStore, a handful of selection policies,
  * and the render tree.
  */
@@ -22,7 +22,8 @@ import {
 } from '~/lib/connection';
 import { adoptTokenFromUrl } from '~/lib/adopt';
 import { daemonStore } from '~/state/daemon';
-import { serverStore, isProjectEmpty } from '~/state/server';
+import { projectStore, isProjectEmpty } from '~/state/project';
+import { teamStore } from '~/state/team';
 import { chatStore, ONBOARDING_CONV_ID, loadLastActiveConv } from '~/state/chat';
 import { projectsStore } from '~/state/projects';
 import { bindActiveCluster, installWakeHandler } from '~/lib/cluster-bind';
@@ -75,28 +76,34 @@ export default function App() {
   // daemonStore on every active-id change.
   const detachActive = daemonStore.onActiveChanged(bindActiveCluster);
 
-  // AX15 — server.ts used to `await import('~/state/daemon')` to reach
-  // the reconnect flow after repeated /state failures, purely to dodge
-  // the import cycle. The app owns that wiring instead.
-  serverStore.setDisconnectHandler((key) => daemonStore.markActiveDisconnected(key, 'lost'));
+  // The project store reaches the reconnect flow after repeated read
+  // failures through this handler; the app owns that wiring.
+  projectStore.setDisconnectHandler((key) => daemonStore.markActiveDisconnected(key, 'lost'));
 
   // AX2 — sleep → wake / offline → online recovery. Without it, a
   // suspended laptop leaves every socket `fatal` (the retry budget is
   // spent) and the events missed while asleep are never re-fetched.
   const detachWake = installWakeHandler();
 
-  // py-1.28.3 — live-task overlay poll (AX15: owned by serverStore now).
-  serverStore.startLiveTaskPoll(() => ({
+  // Live-task overlay poll + project change feed. The feed polls the
+  // project history and re-reads the snapshot when anything moved; a
+  // change to `members` also re-reads the team roster.
+  const activeSource = () => ({
     client: daemonStore.state.client,
     activeId: daemonStore.state.activeId,
-  }));
+  });
+  projectStore.startLiveTaskPoll(activeSource);
+  projectStore.startChangeFeed(activeSource, (tables) => {
+    const client = daemonStore.state.client;
+    if (client && tables.has('members')) void teamStore.hydrate(client);
+  });
 
   // Once the server snapshot lands, fall back to the Coordinator conv
   // if the cluster is empty. Then auto-activate the most-recent conv
   // (or the Coordinator) so the operator never lands on an empty chat.
   createEffect(() => {
     if (!daemonStore.state.client) return;
-    if (!serverStore.state.snapshot) return;
+    if (!projectStore.state.snapshot) return;
     if (isProjectEmpty()) chatStore.seedOnboardingConv();
     if (chatStore.state.activeConv) return;
     const next = pickDefaultConv();
@@ -188,7 +195,8 @@ export default function App() {
   });
 
   onCleanup(() => {
-    serverStore.stopLiveTaskPoll();
+    projectStore.stopLiveTaskPoll();
+    projectStore.stopChangeFeed();
     detachWake();
     detachActive();
     daemonStore.disconnectAll();
@@ -255,7 +263,7 @@ function pickDefaultConv(): string {
   const saved = loadLastActiveConv(clusterId);
   // V107.42 — Sticky-restore. Pre-fix we required `meta[saved]` to be
   // populated, but `convMeta` only hydrates AFTER `chatSnapshot`
-  // lands — which arrives later than `/state` (the gate this fn runs
+  // lands — which arrives later than the project snapshot (the gate this fn runs
   // behind). For non-Master saved convs (any sub-agent, work-*,
   // deploy-*, etc.) the gate flunked and we fell through to the
   // "most recent by ts" fallback → operator landed on whichever conv

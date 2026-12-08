@@ -18,9 +18,9 @@ import {
   allTasks,
   isProjectEmpty,
   activeEntriesByInitiative,
-  type ServerInitiative,
-  type ServerTask,
-} from '~/state/server';
+  type InitiativeRow,
+  type TaskRow,
+} from '~/state/project';
 import InitiativeCard from '~/components/InitiativeCard';
 import EmptyOnboardingPanel from '~/components/EmptyOnboardingPanel';
 import { expandAllTaskRows, collapseAllTaskRows } from '~/components/initiative/task-expand-state';
@@ -66,7 +66,7 @@ export default function InitiativesPanel() {
   };
 
   const tasksByInitiative = createMemo(() => {
-    const map = new Map<string, ServerTask[]>();
+    const map = new Map<string, TaskRow[]>();
     for (const t of allTasks()) {
       if (!t.initiative) continue;
       const arr = map.get(t.initiative);
@@ -79,17 +79,17 @@ export default function InitiativesPanel() {
   const isFresh = (id: string): boolean => viewStore.isRecentlyCreatedInit(id);
 
   /** The queue as executed: insertion order + live-but-not-queued. */
-  const queueInitiatives = createMemo<ServerInitiative[]>(() =>
+  const queueInitiatives = createMemo<InitiativeRow[]>(() =>
     queueView({ all: allInitiatives(), isLive }),
   );
 
-  const filtered = createMemo<ServerInitiative[]>(() => {
+  const filtered = createMemo<InitiativeRow[]>(() => {
     const q = query().trim().toLowerCase();
     const vis = visibility();
     const tbi = tasksByInitiative();
     const exitingSet = exitingInitiatives();
-    const matchesQuery = (it: ServerInitiative): boolean =>
-      !q || `${it.title} ${it.id} ${it.oneliner ?? ''}`.toLowerCase().includes(q);
+    const matchesQuery = (it: InitiativeRow): boolean =>
+      !q || `${it.title ?? ''} ${it.id} ${it.oneliner ?? ''}`.toLowerCase().includes(q);
 
     // The QUEUE tab is the same derivation as the run list, plus the
     // freshly anchor-created stories and the operator's text filter.
@@ -123,9 +123,10 @@ export default function InitiativesPanel() {
     });
 
     if (vis === 'archived') {
+      // Most recently closed first: `updated` is the day of the last write.
       return list.slice().sort((a, b) => {
-        const ca = String(a.completed_at ?? '');
-        const cb = String(b.completed_at ?? '');
+        const ca = a.updated ?? '';
+        const cb = b.updated ?? '';
         if (!ca && !cb) return 0;
         if (!ca) return 1;
         if (!cb) return -1;
@@ -177,7 +178,7 @@ export default function InitiativesPanel() {
     });
     if (list.length === 0) return;
     await runArchitectOnScope({
-      initiatives: list.map((it) => ({ id: it.id, title: it.title })),
+      initiatives: list.map((it) => ({ id: it.id, title: it.title ?? it.id })),
       display: list.length === 1 ? 'single' : 'subset',
     });
   };

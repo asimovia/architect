@@ -68,15 +68,13 @@ export class ChatMethods extends RoadmapMethods {
   }
 
   /** Boot consolidated payload — convs + archives + paused + quota +
-   *  debug in one round-trip. Replaces the legacy chain of /state +
-   *  /chat/archives + /health.chat_active_convs hydration. */
+   *  debug in one round-trip. */
   async chatSnapshot(signal?: AbortSignal): Promise<Result<ChatSnapshotResponse>> {
     return this.request<ChatSnapshotResponse>('GET', '/chat/snapshot', undefined, signal);
   }
 
-  /** Canonical conv list. Cockpit reads this on WS `state.rebuilt` or
-   *  any conv.* event when the snapshot.v1 path is active and we
-   *  need to resync. */
+  /** Canonical conv list. Cockpit reads this on any conv.* event when
+   *  the snapshot.v1 path is active and we need to resync. */
   async chatConvs(signal?: AbortSignal): Promise<Result<ChatConvsResponse>> {
     return this.request<ChatConvsResponse>('GET', '/chat/convs', undefined, signal);
   }

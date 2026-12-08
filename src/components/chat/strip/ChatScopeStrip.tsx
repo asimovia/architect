@@ -15,6 +15,7 @@
 import { Show, createSignal } from 'solid-js';
 import { chatStore, ONBOARDING_CONV_ID, type ConvMeta } from '~/state/chat';
 import { resolveDisplayEngine } from '~/lib/member-shadow';
+import { MemberAvatar } from '~/components/team/MemberAvatar';
 import { teamStore } from '~/state/team';
 import { agentVisualInfo } from '~/lib/agent-types';
 import { debugDropCount } from '~/lib/debug-transport';
@@ -82,7 +83,7 @@ export default function ChatScopeStrip(props: Props) {
   // are editable until then, frozen to a read-only badge afterwards. The
   // onboarding conv is never a draft (it is the always-on master).
   const boundMember = () => teamStore.get(props.meta?.member);
-  const memberName = (): string => boundMember()?.name ?? props.meta?.member ?? '';
+  const memberName = (): string => (boundMember()?.title ?? '').trim() || props.meta?.member || '';
   // ES-8 — the box shows the TITLE and nothing else, so it looks the same
   // on every visit. Who the agent is (member profile, type, system role)
   // is one hover away. Showing "member › title" only when the two
@@ -125,7 +126,7 @@ export default function ChatScopeStrip(props: Props) {
               class="inline-flex items-center gap-1.5 min-w-0 max-w-full px-2 py-0.5 rounded text-[12px] text-gray-100 bg-gray-800/60 border border-gray-700/60"
               title={identityTooltip()}
             >
-              <span aria-hidden="true" class="flex-shrink-0">{boundMember()?.emoji ?? '🤖'}</span>
+              <MemberAvatar name={memberName() || title()} size="sm" />
               <span class="font-semibold truncate">{title()}</span>
             </span>
           </div>

@@ -2,7 +2,7 @@ import { For, Show, createEffect, createSignal, onCleanup, onMount } from 'solid
 import { chatStore, INITIAL_PAGE, isAutonomousConv, type ChatMsg } from '~/state/chat';
 import { daemonStore } from '~/state/daemon';
 import { MessageBubble, PreparingBubble, ToolUseBubble, TaskLifecycleBubble, AutonomousRun } from '~/components/chat/bubbles';
-import { waitingByConv } from '~/state/server';
+import { waitingByConv } from '~/state/project';
 import { groupAutonomous, type StreamItem } from '~/lib/chat-stream';
 import { idleActionLabel } from '~/lib/turn-progress';
 

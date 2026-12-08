@@ -28,12 +28,12 @@ export interface ShadowConvMeta {
   enginePinned?: boolean;
 }
 
-/** Live roster values for one member (subset of TeamMember frontmatter). */
+/** Live roster values for one member (the engine columns of its record). */
 export interface ShadowMemberFile {
-  model?: string;
-  effort?: string;
-  client?: string;
-  provider?: string;
+  model?: string | null;
+  effort?: string | null;
+  client?: string | null;
+  provider?: string | null;
 }
 
 /** Daemon-side snapshot values for one conv (subset of the conv snapshot —

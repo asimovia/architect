@@ -5,7 +5,7 @@
  * AX3 made a project the operator visited EARLIER THIS SESSION paint
  * instantly on switch-back, from an in-memory slice. A page reload
  * throws that away, so a cold boot still sat on the BootingPanel until
- * `/state` and `/chat/snapshot` came back. This module is the same idea
+ * the project snapshot and `/chat/snapshot` came back. This module is the same idea
  * across a reload: the last snapshots are written to localStorage
  * (debounced, size-capped, bodies stripped — see `snapshot-trim.ts`) and
  * replayed at bind time, marked STALE, before the network lands.
@@ -35,8 +35,8 @@ import {
 export const SNAPSHOT_CACHE_PREFIX = 'mc-snap-v1::';
 
 /**
- * Debounce before a write. Long enough that a boot's `/state` +
- * `/chat/snapshot` + the WS `state.rebuilt` burst that usually follows
+ * Debounce before a write. Long enough that a boot's project snapshot +
+ * `/chat/snapshot` + the change-feed refresh that usually follows
  * collapse into ONE serialization, short enough that closing the tab a
  * couple of seconds after landing still leaves a usable cache.
  */
@@ -80,7 +80,7 @@ export function readCachedSnapshot(clusterId: string | null): CachedSnapshotEnve
   }
 }
 
-/** Queue this cluster's latest `/state` payload for the next write. */
+/** Queue this cluster's latest project snapshot for the next write. */
 export function stageServerSnapshot(clusterId: string | null, snapshot: unknown): void {
   if (!clusterId || disabled || !snapshot) return;
   const slot = pending.get(clusterId) ?? {};
@@ -117,7 +117,7 @@ export function flushSnapshotCache(): void {
   const staged = [...pending.entries()];
   pending.clear();
   for (const [clusterId, slot] of staged) {
-    // A cluster whose chat snapshot landed but whose /state did not (or
+    // A cluster whose chat snapshot landed but whose project snapshot did not (or
     // vice-versa) must not erase the half we already have on disk.
     const prior = readCachedSnapshot(clusterId);
     const packed = packSnapshot(

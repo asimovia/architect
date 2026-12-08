@@ -19,7 +19,7 @@
  */
 
 import { createEffect, createRoot, createSignal } from 'solid-js';
-import { allInitiatives, allTasks, type ServerTask } from '~/state/server';
+import { allInitiatives, allTasks, type TaskRow } from '~/state/project';
 import { viewStore } from '~/state/view';
 
 /** Must match the collapse transition in styles/roadmap-timeline.css. */
@@ -33,8 +33,8 @@ const [exiting, setExiting] = createSignal<Set<string>>(new Set());
  *  height/opacity transition plays. Reactive. */
 export const exitingInitiatives = (): Set<string> => exiting();
 
-function tasksByInitiative(): Map<string, ServerTask[]> {
-  const map = new Map<string, ServerTask[]>();
+function tasksByInitiative(): Map<string, TaskRow[]> {
+  const map = new Map<string, TaskRow[]>();
   for (const t of allTasks()) {
     if (!t.initiative) continue;
     const arr = map.get(t.initiative);

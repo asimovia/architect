@@ -2,15 +2,14 @@
  * EmptyOnboardingPanel — V46 empty-state when the cluster has no
  * initiatives + no tasks (Globex-style fresh repo).
  *
- * Per the V78b monolith: lead with the Coordinator CTA (→ open the
- * chat), keep the force-rebuild escape hatch tucked under an
- * <details> for users whose cached state predates the new
- * `roadmap/initiatives/` layout.
+ * Lead with the Coordinator CTA (→ open the chat); a re-read of the
+ * project is tucked under a <details> for an operator who knows the
+ * project already has a roadmap.
  */
 
 import { createSignal } from 'solid-js';
 import { daemonStore } from '~/state/daemon';
-import { serverStore } from '~/state/server';
+import { projectStore } from '~/state/project';
 import { chatStore, ONBOARDING_CONV_ID } from '~/state/chat';
 import { nav } from '~/state/nav';
 import { log } from '~/lib/log';
@@ -24,19 +23,18 @@ export default function EmptyOnboardingPanel() {
     nav.goToConv(ONBOARDING_CONV_ID);
   };
 
-  async function rebuild() {
+  async function reread() {
     const client = daemonStore.state.client;
     const activeId = daemonStore.state.activeId;
     if (!client || !activeId) { setMsg('No daemon client'); return; }
     setBusy(true); setMsg(null);
     try {
-      const res = await client.reload();
-      if (!res.ok) { setMsg(`Reload failed (${res.status})`); return; }
-      await serverStore.refreshNow(client, activeId);
-      setMsg('Rebuilt.');
+      await projectStore.refreshNow(client, activeId);
+      const s = projectStore.state;
+      setMsg(s.error ? (s.fix ? `${s.error} — ${s.fix}` : s.error) : 'Re-read. Still no initiatives or tasks.');
     } catch (e) {
-      log.warn('reload failed', e);
-      setMsg('Reload failed — restart meshcore.');
+      log.warn('project re-read failed', e);
+      setMsg('Re-read failed — check the daemon.');
     } finally {
       setBusy(false);
     }
@@ -59,14 +57,14 @@ export default function EmptyOnboardingPanel() {
         <summary class="cursor-pointer select-none hover:text-gray-400">Already initialised?</summary>
         <button
           type="button"
-          onClick={rebuild}
+          onClick={reread}
           disabled={busy()}
           class="mt-2 px-2.5 py-1 rounded-md bg-gray-800 hover:bg-gray-800/70 hover:border-emerald-500/30 hover:text-emerald-300 disabled:opacity-50 text-gray-300 border border-gray-700 text-[11px] font-mono transition-colors"
         >
-          {busy() ? 'rebuilding…' : 'force rebuild state.json'}
+          {busy() ? 're-reading…' : 're-read the project'}
         </button>
         <p class="text-[11px] text-gray-600 mt-2">
-          {msg() ?? 'or restart meshcore on your machine'}
+          {msg() ?? 'Reads the roadmap from the daemon again.'}
         </p>
       </details>
     </section>

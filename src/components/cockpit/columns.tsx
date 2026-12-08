@@ -21,7 +21,7 @@ import ConfigPanel from '~/components/zones/ConfigPanel';
 import CronsPanel from '~/components/zones/CronsPanel';
 import JobsPanel from '~/components/zones/JobsPanel';
 import LinksPanel from '~/components/zones/LinksPanel';
-import ProtocolsPanel from '~/components/zones/ProtocolsPanel';
+import WorkflowsPanel from '~/components/zones/WorkflowsPanel';
 import DiaryPanel from '~/components/zones/DiaryPanel';
 import Splitter, { setLayoutWidth } from '~/components/Splitter';
 import { MODULES_COLLAPSE_PX } from '~/components/modules-tree/widths';
@@ -108,7 +108,7 @@ function RoadmapColumn(props: {
         <span class="subtab-divider" aria-hidden="true">›</span>
         <SubTab id="context"   label="Context"   active={tab() === 'context'}   onSelect={setTab} />
         <SubTab id="diagrams"  label="Diagrams"  active={tab() === 'diagrams'}  onSelect={setTab} />
-        <SubTab id="protocols" label="Protocols" active={tab() === 'protocols'} onSelect={setTab} />
+        <SubTab id="protocols" label="Workflows" active={tab() === 'protocols'} onSelect={setTab} />
         <div class="flex-1" />
       </div>
       <div class="roadmap-body flex-1 flex min-h-0">
@@ -150,7 +150,7 @@ function RoadmapColumn(props: {
               <div class="ws-panel"><DiagramsPanel moduleId={props.selectedModule} /></div>
             </Match>
             <Match when={tab() === 'protocols'}>
-              <div class="ws-panel"><ProtocolsPanel /></div>
+              <div class="ws-panel"><WorkflowsPanel /></div>
             </Match>
           </Switch>
         </div>
@@ -222,7 +222,7 @@ function ZoneView(props: { zone: Zone }) {
       <Match when={props.zone === 'crons'}><CronsPanel /></Match>
       <Match when={props.zone === 'jobs'}><JobsPanel /></Match>
       <Match when={props.zone === 'links'}><LinksPanel /></Match>
-      <Match when={props.zone === 'protocols'}><ProtocolsPanel /></Match>
+      <Match when={props.zone === 'protocols'}><WorkflowsPanel /></Match>
       <Match when={props.zone === 'diary'}><DiaryPanel /></Match>
       <Match when={props.zone === 'config'}><ConfigPanel /></Match>
     </Switch>

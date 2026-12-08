@@ -4,7 +4,7 @@
  * the per-type agent surfaces.
  *
  * First link of the method chain: `DaemonCore` → system → config →
- * roadmap → chat → team → runs → `DaemonClient`. The chain exists so
+ * project → roadmap → chat → team → runs → `DaemonClient`. The chain exists so
  * each domain lives in its own file while `DaemonClient` keeps ONE flat
  * method namespace — callers write `client.health()` / `client.team()`
  * exactly as before AX16. (A generic mixin factory would express this
@@ -27,14 +27,6 @@ import type { ClientInfo } from '../types/team';
 export class SystemMethods extends DaemonCore {
   async health(signal?: AbortSignal): Promise<Result<HealthResponse>> {
     return this.request<HealthResponse>('GET', '/health', undefined, signal, /*requireAuth*/ false);
-  }
-
-  async state(signal?: AbortSignal): Promise<Result<unknown>> {
-    return this.request<unknown>('GET', '/state', undefined, signal);
-  }
-
-  async stateSubset(name: string, signal?: AbortSignal): Promise<Result<unknown>> {
-    return this.request<unknown>('GET', `/state/${encodeURIComponent(name)}`, undefined, signal);
   }
 
   /** Standard v22 — `GET /storage/usage`. Returns the per-bucket
@@ -121,10 +113,6 @@ export class SystemMethods extends DaemonCore {
     return this.request<unknown>(
       'POST', `/auth/${encodeURIComponent(platform)}/start`, {}, signal,
     );
-  }
-
-  async reload(signal?: AbortSignal): Promise<Result<{ ok: boolean; generated_at: string }>> {
-    return this.request<{ ok: boolean; generated_at: string }>('POST', '/reload', {}, signal);
   }
 
   async shutdown(signal?: AbortSignal): Promise<Result<unknown>> {

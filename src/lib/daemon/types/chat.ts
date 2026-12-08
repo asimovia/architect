@@ -100,8 +100,7 @@ export interface ChatContextBlock {
 
 // ─── py-1.11.0: chat-state-rearchitecture. Canonical conv list +
 //     paginated message reads + consolidated boot snapshot. Cockpit uses
-//     these when `chat.snapshot.v1` is in `health.features`; older
-//     daemons keep the legacy /state + /chat/archives path. ────────────
+//     these when `chat.snapshot.v1` is in `health.features`. ──────────
 
 export interface ChatConvSummary {
   conv: string;

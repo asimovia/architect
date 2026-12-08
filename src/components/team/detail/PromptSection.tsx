@@ -11,6 +11,7 @@ import { Show } from 'solid-js';
 import { Markdown } from '~/components/ui/Markdown';
 import { TabButton } from '~/components/ui/TabButton';
 import { SectionSaveButton } from '~/components/ui/SectionSaveButton';
+import type { ProjectFields } from '~/lib/daemon-client';
 
 const PREVIEW_PROSE =
   'prose prose-sm prose-invert max-w-none bg-[#020617] border border-gray-700/40 rounded px-3 py-2 text-[13px] text-gray-200 min-h-[20rem] overflow-y-auto [&_h1]:text-[15px] [&_h2]:text-[13px] [&_h2]:font-semibold [&_p]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_code]:text-emerald-300/90 [&_code]:bg-gray-900/60 [&_code]:px-1 [&_code]:rounded [&_a]:text-sky-300 [&_a]:underline';
@@ -21,7 +22,7 @@ export function PromptSection(props: {
   tab: 'edit' | 'preview';
   onTab: (t: 'edit' | 'preview') => void;
   saving: boolean;
-  onSave: (body: Record<string, unknown>) => void;
+  onSave: (fields: ProjectFields) => void;
 }) {
   return (
     <section class="space-y-2">
@@ -36,7 +37,7 @@ export function PromptSection(props: {
               Preview
             </TabButton>
           </div>
-          <SectionSaveButton saving={props.saving} onClick={() => props.onSave({ prompt: props.prompt })} />
+          <SectionSaveButton saving={props.saving} onClick={() => props.onSave({ body: props.prompt })} />
         </div>
       </div>
       <Show

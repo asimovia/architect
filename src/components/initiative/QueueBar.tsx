@@ -10,14 +10,14 @@
  */
 
 import { For, Show } from 'solid-js';
-import type { ServerInitiative } from '~/state/server';
+import type { InitiativeRow } from '~/state/project';
 import { isArchitectWorking, unanchoredLiveConvs } from '~/state/live-selectors';
 import { stopArchitect } from '~/lib/architect-dispatch';
 import { clearQueue } from '~/lib/queue';
 import { ConfirmButtons } from '~/components/ui/ConfirmButtons';
 
 export function QueueBar(props: {
-  queued: ServerInitiative[];
+  queued: InitiativeRow[];
   progress: { done: number; total: number; pct: number };
   onRun: () => void;
 }) {

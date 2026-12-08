@@ -1,116 +1,14 @@
 /**
- * methods/team.ts — agent-team roster (ATM9 daemon contract) + TEG-3
- * external-exposure tokens.
- *
- * The py-1.29.0 daemon envelopes its team responses:
- *   GET  /team      → { members: [...], count }
- *   GET  /team/<id> → { frontmatter: {...}, body, instances, token? }
- *   POST /team, PATCH /team/<id> → { frontmatter: {...}, body }
- * The cockpit-facing types (TeamMember / TeamMemberDetail) are flat, so
- * normalise here — one chokepoint — and tolerate both the enveloped and
- * a flat shape so older/newer daemons keep working.
+ * methods/team.ts — the team routes that are live runtime, not project
+ * data: the LLM member drafter and TEG-3 external-access tokens. Member
+ * records themselves are read and written through the project API.
  */
 
 import { ChatMethods } from './chat';
 import type { Result } from '../result';
-import type {
-  TeamCreateBody,
-  TeamDeleteResult,
-  TeamDraftBody,
-  TeamDraftResponse,
-  TeamMember,
-  TeamMemberDetail,
-  TeamPatchBody,
-} from '../types/team';
-
-function normalizeTeamList(data: unknown): TeamMember[] {
-  if (Array.isArray(data)) return data as TeamMember[];
-  if (data && typeof data === 'object') {
-    const members = (data as { members?: unknown }).members;
-    if (Array.isArray(members)) return members as TeamMember[];
-  }
-  return [];
-}
-
-function flattenTeamMember(data: unknown): TeamMemberDetail {
-  const obj = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
-  const fm = (obj.frontmatter && typeof obj.frontmatter === 'object'
-    ? obj.frontmatter
-    : obj) as Record<string, unknown>;
-  const out = { ...fm } as unknown as TeamMemberDetail;
-  if (typeof obj.body === 'string') out.body = obj.body;
-  if (typeof obj.instances === 'number') out.instances = obj.instances;
-  // TEG-3 — the bearer token may arrive top-level or (defensively) in
-  // the frontmatter block; surface it flat either way.
-  if (typeof obj.token === 'string') out.token = obj.token;
-  // TMR3 — a PATCH answers with where the change landed (which live
-  // instances took it, which are mid-turn). Never present on a GET.
-  if (obj.applied && typeof obj.applied === 'object') {
-    out.applied = obj.applied as TeamMemberDetail['applied'];
-  }
-  return out;
-}
+import type { TeamDraftBody, TeamDraftResponse } from '../types/team';
 
 export class TeamMethods extends ChatMethods {
-  /** GET /team — full roster (frontmatter + live instance counts),
-   *  sorted by pinned_order. Anonymous read (matches /chat/snapshot).
-   *  The daemon envelopes as {members, count}; normalised to a flat
-   *  array here. Tokens are NEVER present in the list. */
-  async teamList(signal?: AbortSignal): Promise<Result<TeamMember[]>> {
-    const res = await this.request<unknown>('GET', '/team', undefined, signal, /*requireAuth*/ false);
-    if (!res.ok) return res;
-    return { ...res, data: normalizeTeamList(res.data) };
-  }
-
-  /** GET /team/<id> — one member incl. its init-prompt body. Authed
-   *  (TEG-3): the daemon only includes the bearer `token` of an
-   *  external member on cockpit-authed reads. */
-  async teamGet(id: string, signal?: AbortSignal): Promise<Result<TeamMemberDetail>> {
-    const res = await this.request<unknown>('GET', `/team/${encodeURIComponent(id)}`, undefined, signal);
-    if (!res.ok) return res;
-    return { ...res, data: flattenTeamMember(res.data) };
-  }
-
-  /** POST /team — create a new member (always kind:'profile'). */
-  async teamCreate(body: TeamCreateBody, signal?: AbortSignal): Promise<Result<TeamMember>> {
-    const res = await this.request<unknown>('POST', '/team', body, signal);
-    if (!res.ok) return res;
-    return { ...res, data: flattenTeamMember(res.data) };
-  }
-
-  /** PATCH /team/<id> — partial update. `kind`/`required` are immutable
-   *  (the daemon rejects them); send only the edited section's fields. */
-  async teamUpdate(
-    id: string,
-    body: TeamPatchBody,
-    signal?: AbortSignal,
-  ): Promise<Result<TeamMemberDetail>> {
-    const res = await this.request<unknown>('PATCH', `/team/${encodeURIComponent(id)}`, body, signal);
-    if (!res.ok) return res;
-    return { ...res, data: flattenTeamMember(res.data) };
-  }
-
-  /** DELETE /team/<id> — 409 when the member is required. The daemon
-   *  also closes the circle (TMR2): it strips the id from every other
-   *  member's `delegates_to` and unbinds the convs that were instances
-   *  of it, and reports both back here. */
-  async teamDelete(id: string, signal?: AbortSignal): Promise<Result<TeamDeleteResult>> {
-    return this.request<TeamDeleteResult>(
-      'DELETE', `/team/${encodeURIComponent(id)}`, undefined, signal,
-    );
-  }
-
-  /** TMR3 — POST /team/<id>/duplicate. Copies the whole card (engine,
-   *  refs, delegation contract, init prompt) under a new id; the copy is
-   *  always a deletable, internal `profile`. */
-  async teamDuplicate(id: string, signal?: AbortSignal): Promise<Result<TeamMember>> {
-    const res = await this.request<unknown>(
-      'POST', `/team/${encodeURIComponent(id)}/duplicate`, {}, signal,
-    );
-    if (!res.ok) return res;
-    return { ...res, data: flattenTeamMember(res.data) };
-  }
-
   /** POST /team/draft — LLM normaliser: free-text mission → structured
    *  draft the operator reviews before saving (ATM4/ATM5). */
   async teamDraft(body: TeamDraftBody, signal?: AbortSignal): Promise<Result<TeamDraftResponse>> {

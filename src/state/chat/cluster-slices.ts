@@ -10,7 +10,7 @@
  * AX3 — the slice also carries `convs`/`convsHydratedAt`, the
  * daemon-authoritative summaries. Excluding them was what forced the
  * BootingPanel on every switch-back: `convsHydratedAt` went null, the
- * boot gate blocked on `/state` + `/chat/snapshot`, and the agents rail
+ * boot gate blocked on the project snapshot + `/chat/snapshot`, and the agents rail
  * painted every agent idle for a second or two. They are restored and
  * flagged `convsStale`; the workspace paints from them immediately and
  * revalidation overwrites them the moment the snapshot lands.

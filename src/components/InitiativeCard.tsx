@@ -21,8 +21,7 @@
  */
 
 import { For, Show, createEffect, createMemo } from 'solid-js';
-import type { ServerInitiative, ServerTask } from '~/state/server';
-import { activeEntriesByInitiative } from '~/state/server';
+import { activeEntriesByInitiative, projectStore, type InitiativeRow, type TaskRow as Task } from '~/state/project';
 import { sortTasks } from '~/components/initiative/task-grouping';
 import { TaskRow } from '~/components/initiative/TaskRow';
 import { allTasksComplete, countable, taskProgress } from '~/lib/task-status';
@@ -31,12 +30,13 @@ import { viewStore } from '~/state/view';
 import { daemonStore } from '~/state/daemon';
 import { stopArchitect } from '~/lib/architect-dispatch';
 import { isQueued as isQueuedFn, stageInitiative, unstageInitiative } from '~/lib/queue';
-import { useMarkdownFile } from '~/lib/use-markdown-file';
+import { useRecord } from '~/lib/use-record';
 import { parseInitiativeBody } from '~/lib/task-id';
+import { mcAlert } from '~/lib/modal';
 
 export default function InitiativeCard(props: {
-  initiative: ServerInitiative;
-  tasks: ServerTask[];
+  initiative: InitiativeRow;
+  tasks: Task[];
   index: number;
   isOpen: boolean;
   isDimmed: boolean;
@@ -65,12 +65,12 @@ export default function InitiativeCard(props: {
   const counted = createMemo(() => countable(props.tasks));
   const done = createMemo(() => counted().filter((t) => t.status === 'done').length);
   const isComplete = createMemo(() => allTasksComplete(props.tasks));
-  /** Distinct module count across this initiative's tasks (Standard §4
-   *  requires task.category = module). Empty categories ignored. */
+  /** Distinct module count across this initiative's tasks (Standard §4:
+   *  a task belongs to one module). Empty modules ignored. */
   const moduleCount = createMemo(() => {
     const set = new Set<string>();
     for (const t of props.tasks) {
-      const m = (t.category || '').trim();
+      const m = (t.module ?? '').trim();
       if (m) set.add(m);
     }
     return set.size;
@@ -95,14 +95,12 @@ export default function InitiativeCard(props: {
     return 'active';
   });
 
-  // ── Description (lazy fetch + parse) ──
-  const file = useMarkdownFile(() => props.initiative.path ?? null);
+  // ── Description (lazy read + parse) ──
+  const file = useRecord(() => ({ id: props.initiative.id, rev: props.initiative.rev }));
   const parsed = createMemo(() => parseInitiativeBody(file.body()));
   const description = (): string => {
     const d = parsed().description;
     if (d) return d.trim();
-    const legacy = (props.initiative.body ?? '').trim();
-    if (legacy) return legacy;
     return (props.initiative.oneliner ?? '').trim();
   };
   const hasDesc = (): boolean => description().length > 0;
@@ -122,8 +120,16 @@ export default function InitiativeCard(props: {
    *  move, unlike enqueuing). */
   const promoteToActive = async (): Promise<void> => {
     const client = daemonStore.state.client;
-    if (!client) return;
-    await client.initiativeReorder(props.initiative.id, 'active', 0);
+    const key = daemonStore.state.activeId;
+    if (!client || !key) return;
+    const res = await projectStore.applyWrite(
+      client,
+      key,
+      client.projectSet(props.initiative.id, { status: 'active' }, props.initiative.rev),
+    );
+    if (!res.ok && res.failure !== 'conflict') {
+      void mcAlert(res.error, { title: 'Could not move the initiative' });
+    }
   };
 
   /** Node click — separate from row click (which toggles open). Action
@@ -225,7 +231,7 @@ export default function InitiativeCard(props: {
               #{props.initiative.id}
             </span>
           </Show>
-          <h3 class="rt-title">{props.initiative.title}</h3>
+          <h3 class="rt-title">{props.initiative.title ?? props.initiative.id}</h3>
           <span class={`rt-statlabel is-${vstate()}`}>{statusLabel()}</span>
           <Show when={viewStore.isRecentlyCreatedInit(props.initiative.id)}>
             <span class="rt-new-badge" aria-label="just created">✨ NEW</span>

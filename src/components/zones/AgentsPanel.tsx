@@ -1,10 +1,10 @@
 /**
  * AgentsPanel — the Team zone (ATM3).
  *
- * The TEAM ROSTER manager: a card grid of team members from `GET /team`
+ * The TEAM ROSTER manager: a card grid of the project's members
  * (teamStore) — create (ATM4 dialog) / edit (ATM6 detail panel) /
- * delete, with context/exposure badges and a live instance COUNT
- * per card.
+ * duplicate / delete, with context/exposure badges, the member's live status and
+ * a live instance COUNT per card.
  *
  * Instances themselves (the live conversations + active runs) are NOT
  * listed here — they live only in the chat rail's agents column. This
@@ -13,13 +13,13 @@
  */
 
 import { For, Show, createResource, createSignal } from 'solid-js';
-import type { TeamMember } from '~/lib/daemon-client';
 import { daemonStore } from '~/state/daemon';
-import { teamStore } from '~/state/team';
+import { danglingText, memberName, teamStore, type TeamMember } from '~/state/team';
+import { instancesByMember } from '~/state/project';
 import { modelLabel } from '~/lib/models';
-import { deletedText } from '~/lib/team-errors';
 import NewMemberDialog from '~/components/team/NewMemberDialog';
 import MemberDetailPanel from '~/components/team/MemberDetailPanel';
+import { MemberAvatar } from '~/components/team/MemberAvatar';
 import { ConfirmButtons } from '~/components/ui/ConfirmButtons';
 
 /** First paragraph of the init prompt, trimmed to ~120 chars — the
@@ -38,10 +38,7 @@ function missionLine(body: string | null | undefined): string {
 export default function AgentsPanel() {
   const [newMemberOpen, setNewMemberOpen] = createSignal(false);
   const [detailId, setDetailId] = createSignal<string | null>(null);
-  // TMR4 — what the last roster operation did, in one line. A create, a
-  // duplicate or a delete that closed a circle (who stopped delegating to
-  // the deleted member, which open agents kept running) has consequences
-  // the grid alone cannot show.
+  // What the last roster operation did, in one line.
   const [notice, setNotice] = createSignal<string | null>(null);
   const [problem, setProblem] = createSignal<string | null>(null);
 
@@ -56,18 +53,18 @@ export default function AgentsPanel() {
     const c = daemonStore.state.client;
     if (!c) return;
     const res = await teamStore.duplicate(c, id);
-    if (res.ok) { say(`Duplicated as “${res.member.name}”.`); return; }
+    if (res.ok) { say(`Duplicated as “${memberName(teamStore.get(res.id)) || res.id}”.`); return; }
     setNotice(null);
-    setProblem(res.error ?? `Duplicate failed (HTTP ${res.status}).`);
+    setProblem(res.error || 'Duplicate failed.');
   };
 
   const remove = async (id: string): Promise<void> => {
     const c = daemonStore.state.client;
     if (!c) return;
     const res = await teamStore.remove(c, id);
-    if (res.ok) { say(deletedText(res.result) ?? 'Member deleted.'); return; }
+    if (res.ok) { say(danglingText(res.dangling) ?? 'Member deleted.'); return; }
     setNotice(null);
-    setProblem(res.error ?? `Delete failed (HTTP ${res.status}).`);
+    setProblem(res.conflict ? 'This member changed since it was read — the roster is re-read; try again.' : res.error || 'Delete failed.');
   };
 
   return (
@@ -130,7 +127,7 @@ export default function AgentsPanel() {
       <Show when={newMemberOpen()}>
         <NewMemberDialog
           onClose={() => setNewMemberOpen(false)}
-          onCreated={(id) => say(`“${teamStore.get(id)?.name ?? id}” created — it is on the roster below.`)}
+          onCreated={(id) => say(`“${memberName(teamStore.get(id)) || id}” created — it is on the roster below.`)}
         />
       </Show>
       <Show when={detailId()}>
@@ -138,7 +135,7 @@ export default function AgentsPanel() {
           memberId={detailId()!}
           onClose={() => setDetailId(null)}
           onDeleted={(info) => { setDetailId(null); say(info ?? 'Member deleted.'); }}
-          onDuplicated={(id) => { setDetailId(null); say(`Duplicated as “${teamStore.get(id)?.name ?? id}”.`); }}
+          onDuplicated={(id) => { setDetailId(null); say(`Duplicated as “${memberName(teamStore.get(id)) || id}”.`); }}
         />
       </Show>
     </section>
@@ -156,15 +153,15 @@ function MemberCard(props: {
   const client = () => daemonStore.state.client;
   // Lazy-load the body for the one-line mission (roster is small).
   const [body] = createResource(
-    () => props.member.id,
-    async (id) => {
+    () => ({ id: props.member.id, rev: props.member.rev }),
+    async ({ id }) => {
       const c = client();
       if (!c) return '';
       const d = await teamStore.detail(c, id);
       return d?.body ?? '';
     },
   );
-  const color = () => m().color || '#34d399';
+  const live = () => instancesByMember()[m().id] ?? 0;
 
   return (
     <div
@@ -176,14 +173,10 @@ function MemberCard(props: {
       onClick={props.onOpen}
     >
       <div class="flex items-start gap-2.5">
-        <span
-          class="flex-shrink-0 w-9 h-9 rounded-lg flex items-center justify-center text-xl"
-          style={{ background: `${color()}1a`, border: `1px solid ${color()}55` }}
-          aria-hidden="true"
-        >{m().emoji || '🤖'}</span>
+        <MemberAvatar name={memberName(m())} />
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-1.5">
-            <span class="text-[13px] font-semibold text-gray-100 truncate">{m().name}</span>
+            <span class="text-[13px] font-semibold text-gray-100 truncate">{memberName(m())}</span>
           </div>
           <div class="flex flex-wrap items-center gap-1 mt-1">
             <span class="font-mono text-[9px] text-purple-200 bg-purple-500/10 border border-purple-500/30 rounded px-1.5 py-0.5">
@@ -216,22 +209,29 @@ function MemberCard(props: {
             <span
               class="font-mono text-[9px] rounded px-1.5 py-0.5 border"
               classList={{
-                'text-emerald-300 bg-emerald-500/15 border-emerald-500/40': (m().instances ?? 0) > 0,
-                'text-gray-500 bg-gray-800/40 border-gray-700/50': (m().instances ?? 0) === 0,
+                'text-emerald-300 bg-emerald-500/15 border-emerald-500/40': live() > 0,
+                'text-gray-500 bg-gray-800/40 border-gray-700/50': live() === 0,
               }}
               title="Live non-archived instances (shown in the chat rail)"
-            >{m().instances ?? 0} live</span>
+            >{live()} live</span>
+            <Show when={m().status === 'working' || m().status === 'blocked'}>
+              <span
+                class="font-mono text-[9px] uppercase tracking-wider rounded px-1.5 py-0.5 border"
+                classList={{
+                  'text-amber-200 bg-amber-500/10 border-amber-500/30': m().status === 'working',
+                  'text-red-200 bg-red-500/10 border-red-500/30': m().status === 'blocked',
+                }}
+                title={[m().task, m().note].filter(Boolean).join(' — ') || undefined}
+              >{m().status}</span>
+            </Show>
           </div>
         </div>
       </div>
       <p class="text-[11px] text-gray-500 mt-2 leading-snug min-h-[2.4em]">
         {body.loading ? '' : (missionLine(body()) || 'No mission set.')}
       </p>
-      {/* TMR4 — card actions. Duplicate is always available (the copy is
-          born a deletable internal profile whatever the original is);
-          delete is hidden on a required member and arms in place — no
-          native confirm() in this codebase, and no detour through the
-          editor just to remove a card. */}
+      {/* Card actions: duplicate (the copy is born internal) and delete,
+          which arms in place before it runs. */}
       <div
         class="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
         onClick={(e) => e.stopPropagation()}
@@ -240,7 +240,7 @@ function MemberCard(props: {
           type="button"
           onClick={(e) => { e.stopPropagation(); props.onDuplicate(); }}
           title="Duplicate this member — full card under a new name"
-          aria-label={`Duplicate ${m().name}`}
+          aria-label={`Duplicate ${memberName(m())}`}
           class="inline-flex items-center justify-center w-6 h-6 rounded text-gray-500 hover:text-emerald-300 border border-transparent hover:border-emerald-500/40 hover:bg-emerald-500/5 transition-all"
         >
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -249,22 +249,22 @@ function MemberCard(props: {
           </svg>
         </button>
         <ConfirmButtons
-            question="Delete?"
-            confirmLabel="Yes"
-            onConfirm={props.onDelete}
-            trigger={(arm) => (
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); arm(); }}
-                title="Delete this member"
-                aria-label={`Delete ${m().name}`}
-                class="inline-flex items-center justify-center w-6 h-6 rounded text-gray-500 hover:text-red-300 border border-transparent hover:border-red-500/40 hover:bg-red-500/5 transition-all"
-              >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" />
-                </svg>
-              </button>
-            )}
+          question="Delete?"
+          confirmLabel="Yes"
+          onConfirm={props.onDelete}
+          trigger={(arm) => (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); arm(); }}
+              title="Delete this member"
+              aria-label={`Delete ${memberName(m())}`}
+              class="inline-flex items-center justify-center w-6 h-6 rounded text-gray-500 hover:text-red-300 border border-transparent hover:border-red-500/40 hover:bg-red-500/5 transition-all"
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" />
+              </svg>
+            </button>
+          )}
         />
       </div>
     </div>

@@ -14,18 +14,18 @@
 
 import { For, Show, createMemo, onCleanup, onMount } from 'solid-js';
 import { chatStore } from '~/state/chat';
-import { teamStore } from '~/state/team';
+import { memberName, teamStore, type TeamMember } from '~/state/team';
 import { teamPicker } from '~/state/team-picker';
 import { DEFAULT_EFFORT } from '~/lib/models';
-import type { TeamMember } from '~/lib/daemon-client';
+import { MemberAvatar } from '~/components/team/MemberAvatar';
 
 const ARCHITECT_IDS = new Set(['a01', 'architect', 'architect-master']);
 
 function start(m: TeamMember, module: string | null): void {
   const conv = chatStore.createConv({
     type: 'custom',
-    title: m.title || m.name,
-    model: m.model,
+    title: memberName(m),
+    model: m.model ?? '',
     effort: m.effort ?? DEFAULT_EFFORT,
     member: m.id,
     scope: { module },
@@ -34,9 +34,9 @@ function start(m: TeamMember, module: string | null): void {
   // Muse conv, not claude-code with Muse's model id.
   chatStore.setConvMember(conv, m.id, {
     client: m.client ?? 'claude-code',
-    provider: m.provider,
-    model: m.model,
-    effort: m.effort,
+    provider: m.provider ?? undefined,
+    model: m.model ?? undefined,
+    effort: m.effort ?? undefined,
   });
   teamPicker.close();
 }
@@ -79,12 +79,12 @@ export default function TeamPicker() {
                 class="text-left rounded-lg border border-emerald-500/50 bg-emerald-500/10 hover:bg-emerald-500/15 px-4 py-3 focus:outline-none focus:ring-1 focus:ring-emerald-400/60"
               >
                 <div class="flex items-center gap-2">
-                  <span aria-hidden="true">{m().emoji}</span>
-                  <span class="font-semibold text-gray-100">{m().title || m().name}</span>
+                  <MemberAvatar name={memberName(m())} size="sm" />
+                  <span class="font-semibold text-gray-100">{memberName(m())}</span>
                   <span class="ml-auto text-[10px] uppercase tracking-wider text-emerald-300">recommended</span>
                 </div>
                 <p class="mt-1 text-[12px] text-gray-300 leading-snug">
-                  {m().summary || 'Coordinates the rest of the team.'} Give it the goal; it hands each step to the right teammate.
+                  Coordinates the rest of the team. Give it the goal; it hands each step to the right teammate.
                 </p>
                 <p class="mt-1 text-[10px] font-mono text-gray-500">{engine(m())}</p>
               </button>
@@ -104,16 +104,13 @@ export default function TeamPicker() {
                     class="text-left rounded-md border border-gray-800 hover:border-gray-600 bg-gray-900/40 px-3 py-2 focus:outline-none focus:border-gray-500"
                   >
                     <div class="flex items-center gap-2">
-                      <span aria-hidden="true">{m.emoji}</span>
-                      <span class="text-[13px] text-gray-100">{m.title || m.name}</span>
+                      <MemberAvatar name={memberName(m)} size="sm" />
+                      <span class="text-[13px] text-gray-100">{memberName(m)}</span>
                       <Show when={m.exposure === 'external'}>
                         <span class="text-[10px] px-1 rounded border border-sky-500/40 text-sky-300">public</span>
                       </Show>
                       <span class="ml-auto text-[10px] font-mono text-gray-500">{engine(m)}</span>
                     </div>
-                    <Show when={m.summary}>
-                      <p class="mt-0.5 text-[11px] text-gray-400 leading-snug">{m.summary}</p>
-                    </Show>
                   </button>
                 )}
               </For>

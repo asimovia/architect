@@ -416,7 +416,7 @@ function attachClient(client: DaemonClient, health: HealthResponse): void {
     syncFacade();
   });
   ws.connect();
-  const detachBus = attachEventBus(ws, client, key, setRunnerAuth);
+  const detachBus = attachEventBus(ws, key, setRunnerAuth);
   busDetachers.set(key, detachBus);
   notifyActiveChanged();
 }

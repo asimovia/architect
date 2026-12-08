@@ -1,33 +1,30 @@
 /**
  * MemberDetailPanel — ATM6. Right-hand editor sliding over the roster.
  *
- * Per-section save: each section PATCHes only its own fields.
- *
- * GA-5 (generic-agents) — the panel lost the `kind` / `required` badges
- * and the References list. A member is a profile, every profile is
- * deletable, and what it knows is a slice of the knowledge tree rather
- * than a list of file paths typed by hand.
- * Optimistic store update with rollback + inline error on 4xx (handled
- * inside teamStore.update). A concurrent-edit warning fires when the
- * on-disk `updated:` timestamp moves while the panel is open.
+ * Per-section save: each section writes only its own fields, carrying the
+ * `rev` of the member record this panel read. When the member changed in
+ * the meantime the save is refused (409); the store re-reads the member
+ * and the panel says so — nothing is overwritten blindly.
  *
  * AX17 split the sections out to `team/detail/`; what stays here is the
  * shell: the working copies seeded from the member, the `saveSection`
- * plumbing every section shares, and the danger zone.
+ * plumbing every section shares, and the danger zone (delete, which
+ * reports any record still pointing at the member).
  */
 
-import { Show, createEffect, createMemo, createResource, createSignal, onMount } from 'solid-js';
+import { Show, createEffect, createResource, createSignal, onMount } from 'solid-js';
 import { daemonStore } from '~/state/daemon';
-import { teamStore } from '~/state/team';
+import { danglingText, memberName, teamStore } from '~/state/team';
 import { clientsStore } from '~/state/clients';
 import { DEFAULT_PROVIDER } from '~/lib/models';
 import type { EngineChoice } from '~/components/team/ClientModelEffortPicker';
 import { engineFromSaved, isEngineDirty } from '~/lib/team-engine-draft';
-import { appliedText, deletedText } from '~/lib/team-errors';
 import { ModelSection } from '~/components/team/detail/ModelSection';
 import { PromptSection } from '~/components/team/detail/PromptSection';
 import { ContextSection } from '~/components/team/detail/ContextSection';
 import { ExternalAccessSection } from '~/components/team/detail/ExternalAccessSection';
+import { MemberAvatar } from '~/components/team/MemberAvatar';
+import type { ProjectFields } from '~/lib/daemon-client';
 import { ConfirmButtons } from '~/components/ui/ConfirmButtons';
 
 export default function MemberDetailPanel(props: {
@@ -39,10 +36,11 @@ export default function MemberDetailPanel(props: {
   const client = () => daemonStore.state.client;
   const member = () => teamStore.get(props.memberId);
 
-  // Lazy-load the init-prompt body.
+  // Lazy-load the member record (init-prompt body + rev). Re-reads when
+  // the roster reports a newer rev.
   const [detail] = createResource(
-    () => props.memberId,
-    async (id) => {
+    () => ({ id: props.memberId, rev: member()?.rev ?? 0 }),
+    async ({ id }) => {
       const c = client();
       if (!c) return null;
       return teamStore.detail(c, id);
@@ -62,9 +60,7 @@ export default function MemberDetailPanel(props: {
 
   const [savingSection, setSavingSection] = createSignal<string | null>(null);
   const [error, setError] = createSignal<string | null>(null);
-  // TMR3 — one line saying where the last save actually landed (which
-  // open instances took it, which are mid-turn). Cleared on the next edit.
-  const [applied, setApplied] = createSignal<string | null>(null);
+  const [saved, setSaved] = createSignal<string | null>(null);
   const [duplicating, setDuplicating] = createSignal(false);
   // ATM16 — which member the engine draft was seeded from. A background
   // roster refresh must not silently discard an unsaved draft.
@@ -73,14 +69,6 @@ export default function MemberDetailPanel(props: {
   // differs from the saved card, open headers (correctly) keep showing the
   // saved engine — the badge says so instead of looking like a sync bug.
   const engineDirty = (): boolean => isEngineDirty(member() ?? undefined, engine());
-
-  // Capture the on-disk `updated:` at mount; warn if it moves (another
-  // cockpit tab edited the same member) — ATM6 concurrent-edit warning.
-  const mountedUpdated = member()?.updated ?? null;
-  const diskMoved = createMemo(() => {
-    const cur = member()?.updated ?? null;
-    return mountedUpdated !== null && cur !== null && cur !== mountedUpdated;
-  });
 
   // DM-CLI-13 — re-probe the client/provider catalog whenever this panel
   // opens. It is one cheap GET (the daemon probes `which` + key presence
@@ -115,29 +103,28 @@ export default function MemberDetailPanel(props: {
 
   const exposure = () => member()?.exposure ?? 'internal';
 
-  const saveSection = async (section: string, body: Record<string, unknown>): Promise<void> => {
+  const saveSection = async (section: string, fields: ProjectFields): Promise<void> => {
     const c = client();
-    if (!c) {
+    const rev = detail()?.rev ?? member()?.rev;
+    if (!c || rev === undefined) {
       setError('Not connected to the daemon — reconnect (reload the page) and try again.');
       return;
     }
     setSavingSection(section);
     setError(null);
-    setApplied(null);
-    const res = await teamStore.update(c, props.memberId, body);
+    setSaved(null);
+    const res = await teamStore.update(c, props.memberId, fields, rev);
     setSavingSection(null);
     if (!res.ok) {
-      // TMR4 — the daemon's own reason, not just the number: "model is
-      // mandatory", "effort must be one of …". Without it a refused save
-      // reads as "the panel won't let me change it".
-      setError(res.error ?? `Save failed (HTTP ${res.status}) — reverted.`);
+      // The daemon's own reason: "model is mandatory", "changed since rev 4".
+      setError(
+        res.conflict
+          ? 'This member was changed elsewhere since you opened it. The panel now shows the current version — re-apply your edit and save again.'
+          : res.error || 'Save failed.',
+      );
       return;
     }
-    setApplied(appliedText(res.applied));
-    // ATM14g — nothing else to do here. The daemon applies an engine change
-    // to every conv bound to this member as part of the save (permanently, on
-    // disk) and broadcasts it, so open headers follow within ~1s and the next
-    // turn — in this tab or any other — already runs the new CLI + LLM.
+    setSaved('Saved.');
   };
 
   const del = async (): Promise<void> => {
@@ -148,15 +135,13 @@ export default function MemberDetailPanel(props: {
     }
     const res = await teamStore.remove(c, props.memberId);
     if (res.ok) {
-      // TMR2 — the delete closed a circle: say what else moved (who
-      // stopped delegating to it, which open agents kept running).
-      props.onDeleted?.(deletedText(res.result));
+      props.onDeleted?.(danglingText(res.dangling));
       props.onClose();
-    } else if (res.status === 409) {
-      setError(res.error ?? 'Could not delete this member.');
-    } else {
-      setError(res.error ?? `Delete failed (HTTP ${res.status}).`);
+      return;
     }
+    setError(res.conflict
+      ? 'This member was changed elsewhere since you opened it. The panel now shows the current version — delete again if you still mean it.'
+      : res.error || 'Delete failed.');
   };
 
   /** TMR3 — the whole card under a new id, for the operator who wants a
@@ -169,10 +154,10 @@ export default function MemberDetailPanel(props: {
     const res = await teamStore.duplicate(c, props.memberId);
     setDuplicating(false);
     if (!res.ok) {
-      setError(res.error ?? `Duplicate failed (HTTP ${res.status}).`);
+      setError(res.error || 'Duplicate failed.');
       return;
     }
-    props.onDuplicated?.(res.member.id);
+    props.onDuplicated?.(res.id);
   };
 
   return (
@@ -180,9 +165,9 @@ export default function MemberDetailPanel(props: {
       <div class="absolute inset-0 bg-[rgba(2,4,12,0.6)] backdrop-blur-sm" aria-hidden="true" />
       <aside class="relative w-full max-w-xl h-full bg-[#0b1220] border-l border-gray-700/40 shadow-2xl flex flex-col">
         <header class="flex items-center gap-2.5 px-4 py-3 border-b border-gray-800/60">
-          <span class="text-2xl leading-none" aria-hidden="true">{member()?.emoji ?? '🤖'}</span>
+          <MemberAvatar name={memberName(member()) || props.memberId} />
           <div class="flex-1 min-w-0">
-            <h2 class="text-[15px] font-semibold text-gray-100 truncate">{member()?.name ?? props.memberId}</h2>
+            <h2 class="text-[15px] font-semibold text-gray-100 truncate">{memberName(member()) || props.memberId}</h2>
             <div class="flex items-center gap-1.5 mt-0.5">
               <span class="font-mono text-[9px] uppercase tracking-wider text-gray-500">
                 {props.memberId}
@@ -194,23 +179,18 @@ export default function MemberDetailPanel(props: {
             onClick={() => { void duplicate(); }}
             disabled={duplicating()}
             class="text-[11px] font-mono uppercase tracking-wider text-gray-300 hover:text-emerald-200 border border-gray-700/60 hover:border-emerald-500/50 rounded px-2 py-1 disabled:opacity-50"
-            title="Create a copy of this member — engine, references and init prompt included"
+            title="Create a copy of this member — engine, context and init prompt included"
           >{duplicating() ? '…' : 'Duplicate'}</button>
           <button type="button" onClick={props.onClose} class="text-gray-400 hover:text-gray-100 px-2 py-1" aria-label="Close">✕</button>
         </header>
 
         <div class="flex-1 overflow-y-auto px-4 py-4 space-y-6">
-          <Show when={diskMoved()}>
-            <div class="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-200">
-              This member was changed elsewhere since you opened it. Saving here overwrites those changes (last-write-wins).
-            </div>
-          </Show>
           <Show when={error()}>
             <div class="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-[12px] text-red-200">{error()}</div>
           </Show>
-          <Show when={applied()}>
+          <Show when={saved()}>
             <div class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[12px] text-emerald-200">
-              {applied()}
+              {saved()}
             </div>
           </Show>
           <ModelSection
@@ -246,22 +226,20 @@ export default function MemberDetailPanel(props: {
             onSavingSection={setSavingSection}
           />
 
-          {/* Danger zone. GA-5 — no member is undeletable any more:
-              `required` protected the two system singletons, and a team
-              that is three agents is not a broken team. */}
+
           <section class="space-y-2 pt-2 border-t border-gray-800/60">
-              <h3 class="font-mono text-[10px] uppercase tracking-[0.14em] text-red-400/80">Danger zone</h3>
-              <ConfirmButtons
-                question={`Delete "${member()?.name ?? props.memberId}"? This cannot be undone.`}
-                confirmLabel="Delete"
-                onConfirm={() => { void del(); }}
-                trigger={(arm) => (
-                  <button
-                    type="button"
-                    onClick={arm}
-                    class="text-[12px] font-mono text-red-300 bg-red-500/10 border border-red-500/30 hover:bg-red-500/20 rounded px-3 py-1.5"
-                  >Delete member</button>
-                )}
+            <h3 class="font-mono text-[10px] uppercase tracking-[0.14em] text-red-400/80">Danger zone</h3>
+            <ConfirmButtons
+              question={`Delete "${memberName(member()) || props.memberId}"? Records that point at it are listed afterwards.`}
+              confirmLabel="Delete"
+              onConfirm={() => { void del(); }}
+              trigger={(arm) => (
+                <button
+                  type="button"
+                  onClick={arm}
+                  class="text-[12px] font-mono text-red-300 bg-red-500/10 border border-red-500/30 hover:bg-red-500/20 rounded px-3 py-1.5"
+                >Delete member</button>
+              )}
             />
           </section>
         </div>

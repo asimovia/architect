@@ -2,12 +2,9 @@
  * cluster-bind.ts — everything that must happen when the active
  * project changes, in one place.
  *
- * AX15 / ST-9: lifted out of `App.tsx`, where it was a 125-line
- * closure inside the component body. AX4 changed its shape: the five
- * rehydration fetches used to be chained BEHIND `/state` even though
- * none of them reads its payload, so a switch cost two serial network
- * legs before the workspace could paint. They now run in parallel.
- * AX5 replaced the hand-rolled `stillCurrent()` id comparison with the
+ * AX15 / ST-9: lifted out of `App.tsx`. The rehydration reads (project
+ * snapshot, chat snapshot, team, clients, runs) are independent and run
+ * in parallel. AX5 replaced the hand-rolled `stillCurrent()` id comparison with the
  * shared epoch guard (`lib/swap-guard.ts`) — an id comparison passes
  * again on A→B→A and lets the FIRST visit's response overwrite the
  * second's.
@@ -18,7 +15,7 @@
 
 import { batch } from 'solid-js';
 import { daemonStore } from '~/state/daemon';
-import { serverStore } from '~/state/server';
+import { projectStore } from '~/state/project';
 import { projectsStore } from '~/state/projects';
 import { chatStore } from '~/state/chat';
 import { viewStore } from '~/state/view';
@@ -34,7 +31,7 @@ import {
   stageServerSnapshot,
 } from '~/lib/snapshot-cache';
 import type { ChatSnapshotResponse } from '~/lib/daemon-client';
-import type { ServerSnapshot } from '~/state/server';
+import type { ProjectSnapshot } from '~/state/project';
 import { log } from '~/lib/log';
 import { applySnapshot, startTurnWatchdog } from '~/lib/turn-watchdog';
 
@@ -53,7 +50,7 @@ export function bindActiveCluster(activeId: string | null): void {
   log.info('daemon bound — running side effects', { port: health.port, cluster: health.cluster_id });
 
   batch(() => {
-    serverStore.setActiveCluster(activeId);
+    projectStore.setActiveCluster(activeId);
     // FC-2 (daemon-centralized) — the server HOME (central store: ideas,
     // projects registry, external creds) is NOT a project. Don't register it
     // in the rail; real projects come from discovery (GET /projects).
@@ -77,8 +74,8 @@ export function bindActiveCluster(activeId: string | null): void {
     }
     chatStore.bindCluster(health.cluster_id ?? null);
     viewStore.bindCluster(health.cluster_id ?? null);
-    // agent-team (ATM3) — reset the roster mirror on project switch;
-    // hydrate() below repopulates it from the new cluster's /team.
+    // Reset the team mirror on project switch; hydrate() below
+    // repopulates it from the new project's members.
     teamStore.bindCluster(health.cluster_id ?? null);
     // DM-CLI-07 (multi-cli-clients) — same reset for the CLI-client
     // catalog mirror; hydrated alongside the roster below.
@@ -113,7 +110,7 @@ function hydrateFromPersistentCache(activeId: string, clusterId: string | null):
   const cached = readCachedSnapshot(clusterId);
   if (!cached) return;
   let painted = '';
-  if (cached.server && serverStore.hydrateFromCache(activeId, cached.server as ServerSnapshot)) {
+  if (cached.server && projectStore.hydrateFromCache(activeId, cached.server as unknown as ProjectSnapshot)) {
     painted += 'roadmap ';
   }
   if (cached.chat && chatStore.state.convsHydratedAt === null) {
@@ -131,9 +128,9 @@ function hydrateFromPersistentCache(activeId: string, clusterId: string | null):
 }
 
 /**
- * Fire every per-cluster fetch for `activeId`. All five are
- * independent — `/chat/snapshot`, `/team`, `/clients` and `/runs` do
- * NOT read the `/state` payload — so they go out together.
+ * Fire every per-cluster read for `activeId`. All five are independent
+ * (project snapshot, `/chat/snapshot`, team, `/clients`, `/runs`), so
+ * they go out together.
  *
  * `teamStore.hydrate` and `clientsStore.hydrate` guard their own
  * writes internally (AX5); the two that write through this module
@@ -146,19 +143,19 @@ export function rehydrateActiveCluster(activeId: string): void {
   const epoch = captureClusterEpoch();
   // AX7 — the cache is keyed by cluster_id (like every other per-cluster
   // localStorage key); a daemon too old to report one simply gets none.
-  // Staged HERE and not inside `serverStore.doRefresh`: the WS fires
-  // `state.rebuilt` on every file the operator's agents touch, and
+  // Staged HERE and not inside `projectStore.doRefresh`: the change feed
+  // refreshes on every record the operator's agents touch, and
   // re-serializing the whole roadmap at that cadence would cost more
   // than the boot it accelerates.
   const cacheKey = inst.health.cluster_id ?? null;
 
-  void serverStore.refreshNow(client, activeId).then(() => {
+  void projectStore.refreshNow(client, activeId).then(() => {
     if (!isCurrentEpoch(epoch)) return;
-    stageServerSnapshot(cacheKey, serverStore.state.snapshot);
+    stageServerSnapshot(cacheKey, projectStore.state.snapshot);
   });
 
   // FC-2 — SHORT per-attempt timeout + one retry, same rationale as
-  // server.doRefresh: a stale keep-alive socket (right after a daemon
+  // projectStore.doRefresh: a stale keep-alive socket (right after a daemon
   // restart) used to hang the snapshot past the 10s boot grace, so the
   // cockpit rendered with convs={} → the agent rail fell back to the
   // localStorage convMeta cache (leaking ARCHIVED convs) and AgentsPanel
@@ -187,9 +184,8 @@ export function rehydrateActiveCluster(activeId: string): void {
     }
   })();
 
-  // agent-team (ATM3) — hydrate the roster so the Team panel + the
-  // chat-rail picker have members immediately. A daemon without /team
-  // returns 404 → empty roster, not an error.
+  // Hydrate the team so the Team panel + the chat-rail picker have
+  // members immediately.
   void teamStore.hydrate(client).then(() => {
     if (isCurrentEpoch(epoch)) log.info('team roster hydrated', { members: teamStore.state.list.length });
   });

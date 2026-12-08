@@ -1,4 +1,4 @@
-import type { ServerTask } from '~/state/server';
+import type { TaskRow } from '~/state/project';
 
 export const PHASE_ORDER = ['foundation', 'setup', 'build', 'test', 'docs', 'ship'];
 
@@ -16,13 +16,13 @@ export const PHASE_ORDER = ['foundation', 'setup', 'build', 'test', 'docs', 'shi
  * done task #1 renders at the top as done, the live task #3 sits third,
  * and so on down the list exactly as authored.
  */
-export function sortTasks(tasks: ServerTask[]): ServerTask[] {
+export function sortTasks(tasks: TaskRow[]): TaskRow[] {
   return [...tasks].sort((a, b) =>
     a.id.localeCompare(b.id, undefined, { numeric: true }),
   );
 }
 
-export function phaseOf(t: ServerTask): string {
+export function phaseOf(t: TaskRow): string {
   const s = `${t.title ?? ''} ${t.id ?? ''}`.toLowerCase();
   if (/\b(migration|migrate|schema|db init|sql|foundation)\b/.test(s)) return 'foundation';
   if (/\b(deploy|release|publish|rollout|ship)\b/.test(s)) return 'ship';
@@ -31,8 +31,8 @@ export function phaseOf(t: ServerTask): string {
   return 'build';
 }
 
-export function groupByPhases(sorted: ServerTask[]): [string, ServerTask[]][] {
-  const buckets = new Map<string, ServerTask[]>();
+export function groupByPhases(sorted: TaskRow[]): [string, TaskRow[]][] {
+  const buckets = new Map<string, TaskRow[]>();
   for (const t of sorted) {
     const k = phaseOf(t);
     const a = buckets.get(k);
@@ -40,6 +40,6 @@ export function groupByPhases(sorted: ServerTask[]): [string, ServerTask[]][] {
   }
   return PHASE_ORDER.flatMap((p) => {
     const arr = buckets.get(p);
-    return arr ? [[p, arr] as [string, ServerTask[]]] : [];
+    return arr ? [[p, arr] as [string, TaskRow[]]] : [];
   });
 }

@@ -2,7 +2,7 @@
  * lib/auth.ts — challenge-response identity check (D-TLS-02).
  *
  * Before the cockpit trusts a daemon endpoint with sensitive data
- * (bearer token, /state contents that get rendered as roadmap), it
+ * (bearer token, project data that gets rendered as roadmap), it
  * asks the daemon to prove ownership of the operator's portal-token
  * by signing a random nonce:
  *

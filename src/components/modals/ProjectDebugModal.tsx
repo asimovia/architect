@@ -10,7 +10,7 @@
  * Pestañas:
  *  - **Memory** — un snapshot JSON de cada store reactivo, filtrado
  *    al cluster_id de este proyecto (chatStore slice, storyStore
- *    runs, daemonStore instance, viewStore slice, serverStore
+ *    runs, daemonStore instance, viewStore slice, projectStore
  *    snapshot, projectsStore entry).
  *  - **localStorage** — todas las claves del navegador que pertenecen
  *    a este proyecto (suffix `::<cluster_id>`) + las globales del
@@ -32,7 +32,7 @@ import { chatStore } from '~/state/chat';
 import { storyStore } from '~/state/story';
 import { daemonStore } from '~/state/daemon';
 import { viewStore } from '~/state/view';
-import { serverStore } from '~/state/server';
+import { projectStore } from '~/state/project';
 import { projectsStore } from '~/state/projects';
 import { uiStore } from '~/state/ui';
 import { log } from '~/lib/log';
@@ -88,8 +88,8 @@ function buildMemorySnapshot(t: DebugTarget): unknown {
   // active project.
   const view = viewStore.state;
 
-  // serverStore.snapshot is also tied to the active cluster.
-  const server = serverStore.state.snapshot ?? null;
+  // projectStore.snapshot is also tied to the active cluster.
+  const server = isActive ? projectStore.state.snapshot ?? null : null;
 
   // projectsStore entry for this row.
   const projectEntry = (projectsStore.state.list ?? []).find(
@@ -144,10 +144,19 @@ function buildMemorySnapshot(t: DebugTarget): unknown {
     clusterActivity: activity ?? null,
     storyStore_runs: runs,
     viewStore_slice: isActive ? view : '(not active — viewStore is per-cluster)',
-    serverStore_snapshot_keys: server && typeof server === 'object'
-      ? Object.keys(server)
+    projectStore_rows: server
+      ? {
+          tasks: server.tasks.length,
+          initiatives: server.initiatives.length,
+          modules: server.modules.length,
+          docs: server.docs.length,
+          records: server.records.length,
+          generated_at: server.generated_at,
+        }
       : null,
-    serverStore_active_cluster: projectsStore.state.activeClusterId ?? null,
+    projectStore_error: projectStore.state.error,
+    projectStore_fix: projectStore.state.fix,
+    projectStore_active_cluster: projectsStore.state.activeClusterId ?? null,
     projects_rail_entry: projectEntry ?? null,
     uiStore_global: uiStore.state,
   };

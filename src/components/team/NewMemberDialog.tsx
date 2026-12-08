@@ -4,18 +4,16 @@
  *
  * One screen, everything editable: name, plain-language mission,
  * engine picker, references, init prompt. "Draft with AI" is an optional
- * assist that fills prompt/refs/engine from the daemon normaliser — never
- * a gate. Create POSTs /team, the roster picks it up optimistically, the
- * dialog closes on success.
+ * assist that fills prompt/context/engine from the daemon normaliser —
+ * never a gate. Create adds a `members` record to the project (its id is
+ * a slug of the name); the roster re-reads and the dialog closes.
  *
  * The modal is persistent: backdrop click, Escape and the header ✕ are
  * disabled — the ONLY way out is Cancel or Create, so a stray click never
  * eats half-written text.
  *
- * Each member's init prompt lives in `.meshkore/team/<id>.md` (daemon
- * TeamStore, frontmatter + body) — readable from any client (VS Code…).
- * Name/model config also lives there as frontmatter; the daemon is the
- * source of truth, the cockpit only renders it.
+ * The member record's body is its init prompt; title and engine are its
+ * columns.
  */
 
 import { Show, createMemo, createSignal } from 'solid-js';
@@ -25,7 +23,6 @@ import { teamStore } from '~/state/team';
 import { DEFAULT_PROVIDER } from '~/lib/models';
 import { ClientModelEffortPicker, engineBody, type EngineChoice } from '~/components/team/ClientModelEffortPicker';
 import { ContextSection } from '~/components/team/detail/ContextSection';
-import type { TeamCreateBody } from '~/lib/daemon-client';
 
 const INPUT_CLASS =
   'w-full bg-[#020617] border border-gray-700/40 rounded px-2.5 py-1.5 text-[13px] text-gray-100 placeholder-gray-600 focus:outline-none focus:border-emerald-500/55';
@@ -62,7 +59,7 @@ export default function NewMemberDialog(props: { onClose: () => void; onCreated?
     () => name().trim().length > 0 && (prompt().trim().length > 0 || mission().trim().length > 0) && !saving(),
   );
 
-  /** Optional assist: ask the daemon normaliser to draft prompt/refs/engine
+  /** Optional assist: ask the daemon normaliser to draft prompt/context/engine
    *  from name + mission. Fills the fields in place; everything stays
    *  editable. Failure just shows a hint — never blocks manual creation. */
   const runDraft = async (): Promise<void> => {
@@ -92,28 +89,21 @@ export default function NewMemberDialog(props: { onClose: () => void; onCreated?
     if (!c || !canCreate()) return;
     setSaving(true);
     setError(null);
-    // The init prompt IS the member file body (daemon team_create stores
-    // body/prompt verbatim in `.meshkore/team/<id>.md`); mission text is
-    // the fallback so Create never needs the draft step.
-    const body: TeamCreateBody = {
-      name: name().trim(),
+    // The init prompt IS the record body; mission text is the fallback so
+    // Create never needs the draft step.
+    const res = await teamStore.create(c, {
+      title: name().trim(),
       ...engineBody(engine()),
       context: context(),
-      prompt: prompt().trim() || mission().trim(),
-    };
-    const res = await teamStore.create(c, body);
+      body: prompt().trim() || mission().trim(),
+    });
     setSaving(false);
     if (res.ok) {
-      props.onCreated?.(res.member.id);
+      props.onCreated?.(res.id);
       props.onClose();
       return;
     }
-    if (res.status === 409) {
-      setName((n) => (/-\d+$/.test(n) ? n.replace(/-(\d+)$/, (_, d) => `-${Number(d) + 1}`) : `${n}-2`));
-      fail('A member with that name already exists — a suffix was suggested. Adjust and Create again.');
-      return;
-    }
-    fail(res.error ?? `Create failed (HTTP ${res.status}). Adjust and try again.`);
+    fail(res.error || 'Create failed. Adjust and try again.');
   };
 
   const onModalClose = (id: string | null) => {
@@ -195,7 +185,7 @@ export default function NewMemberDialog(props: { onClose: () => void; onCreated?
             rows={10}
             value={prompt()}
             onInput={(e) => setPrompt(e.currentTarget.value)}
-            placeholder="The member's initialisation text — saved verbatim to .meshkore/team/<id>.md. If left empty, the mission text above is used."
+            placeholder="The member's initialisation text — saved verbatim as the member record's body. If left empty, the mission text above is used."
             class="w-full bg-[#020617] border border-gray-700/40 rounded px-2.5 py-2 text-[12px] font-mono leading-relaxed text-gray-100 placeholder-gray-600 focus:outline-none focus:border-emerald-500/55 resize-y"
           />
         </div>

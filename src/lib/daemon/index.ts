@@ -21,15 +21,17 @@
  *
  * ─── Layout ────────────────────────────────────────────────────────────
  *
- *   result.ts      Result<T> / TextResult / DaemonError
+ *   result.ts      Result<T> / DaemonError
+ *   project-wire.ts  argv building + failure decoding for the project store
  *   core.ts        DaemonCore — the ONE fetch pipeline (headers, timeout,
  *                  401 self-heal, version fan-out) + the two sanctioned
  *                  client→store back-channel registrations
- *   types/         wire shapes by domain (system, config, chat, team,
- *                  runs, roadmap)
+ *   types/         wire shapes by domain (system, config, project, chat,
+ *                  team, runs, roadmap)
  *   methods/       one class per domain, chained by inheritance so
  *                  `DaemonClient` presents ONE flat method namespace:
- *                  core → system → config → roadmap → chat → team → runs
+ *                  core → system → config → project → roadmap → chat →
+ *                  team → runs
  *
  * `~/lib/daemon-client` re-exports this package verbatim; both specifiers
  * resolve to the same symbols.
@@ -41,8 +43,9 @@ import { RunsMethods } from './methods/runs';
  *  domain classes; this type is the public surface consumers see. */
 export class DaemonClient extends RunsMethods {}
 
-export { DaemonCore, rewriteMeshkoreStaticPath, setDaemonVersionListener, setReauthHandler } from './core';
+export { DaemonCore, setDaemonVersionListener, setReauthHandler } from './core';
 export type { HttpMethod } from './core';
 export { DaemonError } from './result';
-export type { Result, TextResult } from './result';
+export type { Result } from './result';
+export { PROJECT_STATUSES } from './types/project';
 export type * from './types';

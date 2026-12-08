@@ -1,73 +1,98 @@
 /**
- * LinksPanel — V86t · JL-3 (two tabs).
+ * LinksPanel — the project's links registry, two tabs.
  *
- * Standard §13 deployment registry, served by the daemon at /links
- * (reads + watches `.meshkore/public/links.yaml`, broadcasts
- * `links.updated` over WS). Operator's mental model:
- *   - PROD is the canonical URL of a module — that's the link they
- *     actually click to verify the deploy. Sits big and primary.
- *   - LOCAL is the dev URL + the command the operator (or their code
- *     agent) runs to spin up that module locally. Cockpit never
- *     spawns; we just SHOW the command so the operator can copy/paste.
- *   - REPO is the branch + commit currently checked out, surfaced so
- *     the operator can tell at a glance whether the prod deploy is in
- *     sync with HEAD.
+ * The registry is the project record `public/links.yaml` (a YAML body):
+ *   - Internal: one entry per module — PROD url (+ provider), LOCAL url
+ *     and the command that runs it locally. The cockpit never spawns; it
+ *     shows the command so the operator can copy it.
+ *   - Bookmarks: curated reading (docs, dashboards, the standard) under
+ *     the top-level `bookmarks:` block of the same record.
  *
- * The panel listens for `links.updated` so changes to links.yaml
- * (operator typing, code agent writing) show up without refresh.
- *
- * JL-3 — Bookmarks folded in as the SECOND tab of this zone. It used to
- * be its own header button pointing at a "coming with V44" stub that
- * never shipped: two buttons for almost the same thing, one of them
- * empty. The two tabs are deliberately different in kind:
- *   - Internal: operational deployment registry (ports, prod URLs, run
- *     commands) — one entry per module, standard §13.
- *   - Bookmarks: curated reading — docs, dashboards, the standard —
- *     served from `bookmarks:` in the SAME links.yaml (JL-4), so there
- *     is one file, one registry and one `links.updated` event.
+ * The record row comes from the project snapshot; its `rev` changes when
+ * the record is edited, and `useRecord` re-reads on a new rev.
  */
 
-import { For, Show, createEffect, createMemo, createResource, createSignal, onCleanup } from 'solid-js';
-import { daemonStore } from '~/state/daemon';
-import { allModules, clusterInfo } from '~/state/server';
+import { For, Show, createMemo } from 'solid-js';
+import { allModules, allRecords, clusterInfo } from '~/state/project';
 import { uiStore, type LinksTab } from '~/state/ui';
-import { log } from '~/lib/log';
+import { useRecord } from '~/lib/use-record';
+import { parseYaml, type YamlValue } from '~/lib/yaml-lite';
 import { CopyButton } from '~/components/ui/CopyButton';
-import type { LinkBookmark, LinksModule, LinksRegistry } from '~/lib/daemon-client';
+
+const LINKS_RECORD = 'public/links.yaml';
+
+interface LinksModule {
+  id: string;
+  prod?: { url?: string; provider?: string };
+  local?: { url?: string; command?: string };
+}
+
+interface LinkBookmark {
+  id: string;
+  title: string;
+  url?: string;
+  notes?: string;
+  tags?: string[];
+}
+
+type YamlMap = { [k: string]: YamlValue };
+
+const asMap = (v: YamlValue | undefined): YamlMap | null =>
+  v && typeof v === 'object' && !Array.isArray(v) ? v : null;
+const asList = (v: YamlValue | undefined): YamlValue[] => (Array.isArray(v) ? v : []);
+const asText = (v: YamlValue | undefined): string | undefined =>
+  typeof v === 'string' && v.trim() ? v : undefined;
+
+function parseLinks(body: string): { modules: LinksModule[]; bookmarks: LinkBookmark[] } {
+  const root = asMap(parseYaml(body)) ?? {};
+  const modules: LinksModule[] = [];
+  for (const item of asList(root.modules)) {
+    const m = asMap(item);
+    const id = asText(m?.id);
+    if (!m || !id) continue;
+    const prod = asMap(m.prod);
+    const local = asMap(m.local);
+    modules.push({
+      id,
+      prod: prod ? { url: asText(prod.url), provider: asText(prod.provider) } : undefined,
+      local: local ? { url: asText(local.url), command: asText(local.command) } : undefined,
+    });
+  }
+  const bookmarks: LinkBookmark[] = [];
+  asList(root.bookmarks).forEach((item, i) => {
+    const b = asMap(item);
+    if (!b) return;
+    const id = asText(b.id) ?? `bm${i + 1}`;
+    bookmarks.push({
+      id,
+      title: asText(b.title) ?? id,
+      url: asText(b.url),
+      notes: asText(b.notes),
+      tags: asList(b.tags).filter((t): t is string => typeof t === 'string'),
+    });
+  });
+  return { modules, bookmarks };
+}
 
 export default function LinksPanel() {
-  const [reloadKey, setReloadKey] = createSignal(0);
-
-  const [registry] = createResource(
-    () => ({ client: daemonStore.state.client, key: reloadKey() }),
-    async (input) => {
-      if (!input.client) throw new Error('no daemon client');
-      const r = await input.client.links();
-      if (!r.ok) {
-        throw new Error(r.error ?? `HTTP ${r.status}: ${r.body.slice(0, 200)}`);
-      }
-      return r.data as LinksRegistry;
-    },
-  );
-
-  // V86t — subscribe to `links.updated` so edits to links.yaml propagate
-  // without a refresh. The daemon's LinksRegistry broadcasts on every
-  // file mtime tick; we just bump our reload-key signal.
-  // V107.2 — use createEffect (not onMount) so the subscription re-binds
-  // to the NEW ws after a project swap. With onMount the panel was
-  // listening to the dead WS of the previously-active cluster.
-  createEffect(() => {
-    const ws = daemonStore.state.ws;
-    if (!ws) return;
-    const off = ws.on('links.updated', () => {
-      log.debug('[LinksPanel] links.updated — refetch');
-      setReloadKey((k) => k + 1);
-    });
-    onCleanup(off);
+  const row = createMemo(() => allRecords().find((r) => r.id === LINKS_RECORD) ?? null);
+  const file = useRecord(() => {
+    const r = row();
+    return r ? { id: r.id, rev: r.rev } : null;
+  });
+  const parsed = createMemo(() => {
+    const body = file.body();
+    if (!body) return { modules: [], bookmarks: [], error: null as string | null };
+    try {
+      return { ...parseLinks(body), error: null as string | null };
+    } catch (e) {
+      return { modules: [], bookmarks: [], error: String(e) };
+    }
   });
 
-  const modules = createMemo<LinksModule[]>(() => registry()?.modules ?? []);
-  const bookmarks = createMemo<LinkBookmark[]>(() => registry()?.bookmarks ?? []);
+  const modules = () => parsed().modules;
+  const bookmarks = () => parsed().bookmarks;
+  const loading = () => row() !== null && file.loading() && !file.record();
   const tab = () => uiStore.state.linksTab;
   const count = () => (tab() === 'internal' ? modules().length : bookmarks().length);
   const unit = () => (tab() === 'internal' ? 'module' : 'bookmark');
@@ -85,7 +110,7 @@ export default function LinksPanel() {
           <h1 class="text-base font-semibold text-gray-100">Links</h1>
           <p class="text-xs text-gray-500">
             {tab() === 'internal' ? 'Deployment registry' : 'Curated project reading'} ·{' '}
-            <code class="font-mono text-sky-300/80">.meshkore/public/links.yaml</code>
+            <code class="font-mono text-sky-300/80">{LINKS_RECORD}</code>
           </p>
         </div>
         <div class="ml-auto flex items-center gap-2">
@@ -110,23 +135,15 @@ export default function LinksPanel() {
 
       <div class="flex-1 min-h-0 overflow-y-auto px-6 py-6">
         <div class="max-w-3xl mx-auto">
-          <Show when={registry.error}>
-            <ErrorNotice error={String(registry.error)} />
+          <Show when={parsed().error}>
+            <ErrorNotice error={parsed().error!} />
           </Show>
-          <Show when={registry.loading && !registry()}>
+          <Show when={loading()}>
             <p class="text-sm text-gray-500">Loading links…</p>
           </Show>
 
-          {/* V107.18 — when the registry is empty AND the cluster has
-              declared modules in cluster.yaml, the EmptyNotice's
-              hardcoded `meshkore-web` example was misleading on every
-              other project. Now the example is rendered from
-              `allModules()` so initech sees `web/api/builder/...`,
-              not `meshkore-web`. Falls back to a generic `<your-module>`
-              placeholder only when the cluster has no modules either. */}
-
           <Show when={tab() === 'internal'}>
-            <Show when={!registry.loading && modules().length === 0 && !registry.error}>
+            <Show when={!loading() && modules().length === 0 && !parsed().error}>
               <EmptyNotice />
             </Show>
             <ul class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -137,7 +154,7 @@ export default function LinksPanel() {
           </Show>
 
           <Show when={tab() === 'bookmarks'}>
-            <Show when={!registry.loading && bookmarks().length === 0 && !registry.error}>
+            <Show when={!loading() && bookmarks().length === 0 && !parsed().error}>
               <BookmarksEmptyNotice />
             </Show>
             <ul class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -214,7 +231,7 @@ function BookmarksEmptyNotice() {
       <p class="text-[12px] text-gray-500 mb-3">
         Bookmarks are the project's curated reading — docs, dashboards, the standard — as opposed to
         the operational URLs on the <strong class="text-gray-400">Internal</strong> tab. They live in
-        the same <code class="font-mono text-sky-300/80">.meshkore/public/links.yaml</code>, under a
+        the same <code class="font-mono text-sky-300/80">{LINKS_RECORD}</code> record, under a
         top-level <code class="font-mono text-sky-300/80">bookmarks:</code> block:
       </p>
       <pre class="text-[11px] font-mono text-gray-300 bg-gray-950/70 border border-gray-800/70 rounded-md px-3 py-2 whitespace-pre-wrap">{`bookmarks:
@@ -229,15 +246,8 @@ function BookmarksEmptyNotice() {
 }
 
 function ModuleCard(props: { mod: LinksModule }) {
-  // V86v — compact card. Operator's feedback: tarjetas a la mitad,
-  // menos contenido, más al grano. Dropped fields: displayName,
-  // project (we know which project we're in), region, deploy_command
-  // (deploy agent handles it), deployed sha/ts/by (timeline tracks
-  // that), repo footer, health endpoint, out-of-sync banner.
-  //
-  // What stays: module id (header chip), prod URL pill + optional
-  // provider tag, local URL pill + optional run command. The card
-  // collapses to whatever it has — empty slots render nothing.
+  // Compact card: module id, prod URL + provider, local URL + run
+  // command. Empty slots render nothing.
   const prodHref = () => props.mod.prod?.url?.trim() || null;
   const localHref = () => props.mod.local?.url?.trim() || null;
   const localCmd = () => props.mod.local?.command?.trim() || null;
@@ -309,17 +319,14 @@ function CommandBlock(props: { cmd: string }) {
 function ErrorNotice(props: { error: string }) {
   return (
     <div class="rounded-lg border border-red-500/30 bg-red-500/10 px-5 py-4 text-sm text-red-200 mb-4">
-      <p class="font-semibold mb-1">Couldn't load the links registry.</p>
+      <p class="font-semibold mb-1">Couldn't parse the links registry.</p>
       <p class="text-red-300/80 font-mono text-[12px]">{props.error}</p>
     </div>
   );
 }
 
 function EmptyNotice() {
-  // V107.18 — example now uses the actual cluster's module ids
-  // (read from cluster.yaml via serverStore). Old code hardcoded
-  // `meshkore-web` / `meshkore.com` which was correct only for the
-  // MeshKore repo itself and misled every other project.
+  // The example is prefilled with this project's module ids.
   const example = createMemo(() => {
     const codeModules = allModules().filter((m) => m.kind !== 'area');
     const first = codeModules[0];
@@ -327,7 +334,7 @@ function EmptyNotice() {
     if (!first) {
       return `version: 1
 modules:
-  - id: <your-module>          # match an id from cluster.yaml
+  - id: <your-module>          # match a module id
     prod:
       url: https://<your-domain>
       provider: cloudflare-pages
@@ -360,7 +367,7 @@ modules:
     <div class="rounded-lg border border-gray-800/70 bg-gray-900/40 px-5 py-6 text-sm text-gray-400">
       <p class="mb-2">No links declared yet.</p>
       <p class="text-[12px] text-gray-500 mb-3">
-        Add a <code class="font-mono text-sky-300/80">.meshkore/public/links.yaml</code> with one block per module. Minimal example
+        Add a <code class="font-mono text-sky-300/80">{LINKS_RECORD}</code> record with one block per module. Minimal example
         <Show when={declared().length > 0}>
           {' '}— prefilled with this cluster's modules
         </Show>:
@@ -368,7 +375,7 @@ modules:
       <pre class="text-[11px] font-mono text-gray-300 bg-gray-950/70 border border-gray-800/70 rounded-md px-3 py-2 whitespace-pre-wrap">{example()}</pre>
       <Show when={declared().length > 0}>
         <p class="text-[11px] text-gray-500 mt-3">
-          Modules declared in <code class="font-mono text-sky-300/80">cluster.yaml</code>:{' '}
+          Modules declared in this project:{' '}
           <For each={declared()}>
             {(id, idx) => (
               <>

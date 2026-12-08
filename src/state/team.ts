@@ -1,290 +1,276 @@
 /**
- * state/team.ts — reactive mirror of the agent-team roster (ATM3).
+ * state/team.ts — reactive mirror of the project's team (members + their
+ * live state), read from the project store.
  *
- * The daemon owns the roster (`.meshkore/team/*.md`, served at /team,
- * ATM9). This store is a thin cockpit-side mirror:
- *
- *  - `hydrate(client)` calls GET /team and replaces `list` (frontmatter
- *    + live instance counts, sorted by pinned_order).
- *  - `detail(client, id)` lazy-loads a member's init-prompt body and
- *    caches it under `details[id]`.
- *  - WS events `team.created | team.updated | team.deleted` trigger a
- *    re-hydrate so cards appear/disappear within ~1s (ATM3 done-when).
- *  - Mutations (create/update/delete) go to the daemon via the client;
- *    the WS event round-trips back and refreshes the list, but we also
- *    apply an optimistic local patch so the UI feels instant.
+ *  - `hydrate(client)` reads `/project/agents`: every member row with its
+ *    live status. Re-run by the project change feed when `members` moves.
+ *  - `detail(client, id)` reads the whole member record (`show <id>`: the
+ *    init-prompt body, `rev`) and caches it under `details[id]`.
+ *  - Writes go through `meshkore.py new | set | delete` on `POST /project`. A save
+ *    carries the `rev` it was read at; a 409 (changed since) re-reads the
+ *    roster and the record so the editor shows the current version.
+ *  - The external-access bearer token is never stored in the project: it
+ *    is only known in this tab after `/team/<id>/token/rotate` minted it,
+ *    and lives in memory only.
  *
  * Per-cluster: `bindCluster` resets the store on project switch so one
- * cluster's roster never bleeds into another (same isolation contract
- * as chatStore / storyStore).
+ * project's roster never bleeds into another; every write is epoch-guarded.
  */
 
 import { createStore } from 'solid-js/store';
 import { log } from '~/lib/log';
 import { captureClusterEpoch, isCurrentEpoch } from '~/lib/swap-guard';
-import { teamErrorText } from '~/lib/team-errors';
 import type {
+  AgentStateRow,
   DaemonClient,
   DaemonEvent,
-  TeamApplied,
-  TeamDeleteResult,
-  TeamMember,
-  TeamMemberDetail,
-  TeamCreateBody,
-  TeamPatchBody,
+  ProjectFields,
+  ShownRecord,
 } from '~/lib/daemon-client';
 
+/** One roster entry: the member row plus its live state. */
+export type TeamMember = AgentStateRow;
+
+/** Outcome of a roster write. `conflict` means the member changed since the
+ *  editor read it — the store has already re-read it. */
+export type TeamWriteResult =
+  | { ok: true; id: string }
+  | { ok: false; conflict: boolean; error: string };
+
 interface TeamStoreState {
-  /** Roster, sorted by pinned_order (daemon order preserved). */
+  /** Roster, sorted by display name. */
   list: TeamMember[];
-  /** Lazy-loaded member bodies, keyed by member id. */
-  details: Record<string, TeamMemberDetail>;
+  /** Lazy-loaded member records (body + rev), keyed by member id. */
+  details: Record<string, ShownRecord>;
+  /** Bearer tokens minted in this tab, keyed by member id. Memory only. */
+  tokens: Record<string, string>;
   /** True once the first hydration round-trip completed for this cluster. */
   hydrated: boolean;
   /** True while a hydrate() is in flight (drives the roster spinner). */
   loading: boolean;
   /** Last hydrate error message, or null. */
   error: string | null;
-  /** Member id highlighted briefly after create (ATM4 step 4). */
+  /** Member id highlighted briefly after create. */
   recentlyCreated: string | null;
-  /** TEG-3 — member id → ms timestamp of the last team.request.* WS
-   *  event. Drives the subtle "external activity" pulse on the roster
-   *  card; entries clear themselves after a few seconds. */
+  /** TEG-3 — member id → ms timestamp of the last team.request.* event.
+   *  Drives the "external activity" pulse on the roster card. */
   requestPulse: Record<string, number>;
 }
 
-const [state, setState] = createStore<TeamStoreState>({
+const EMPTY: TeamStoreState = {
   list: [],
   details: {},
+  tokens: {},
   hydrated: false,
   loading: false,
   error: null,
   recentlyCreated: null,
   requestPulse: {},
-});
+};
+
+const [state, setState] = createStore<TeamStoreState>({ ...EMPTY });
 
 let activeCluster: string | null = null;
 
 function bindCluster(clusterId: string | null): void {
   if (activeCluster === clusterId) return;
   activeCluster = clusterId;
-  setState({ list: [], details: {}, hydrated: false, loading: false, error: null, recentlyCreated: null, requestPulse: {} });
+  setState({ ...EMPTY, details: {}, tokens: {}, requestPulse: {} });
 }
 
-function sortByPinned(members: TeamMember[]): TeamMember[] {
-  return [...members].sort((a, b) => {
-    const ao = a.pinned_order ?? 9999;
-    const bo = b.pinned_order ?? 9999;
-    if (ao !== bo) return ao - bo;
-    return (a.name ?? a.id).localeCompare(b.name ?? b.id);
-  });
+/** The name a member is shown under. */
+export function memberName(m: { id: string; title?: string | null } | undefined | null): string {
+  if (!m) return '';
+  return (m.title ?? '').trim() || m.id;
 }
 
-/** GET /team → replace the roster. Idempotent; safe to call on any
- *  team.* WS event.
- *
- *  AX5 — the write is epoch-guarded. `/team` for project A in flight,
- *  operator switches to B, A's response lands: pre-fix it overwrote B's
- *  roster with A's until B's own hydrate arrived. The guard is captured
- *  here rather than passed in so EVERY caller is covered, including the
- *  WS-triggered re-hydrates in `onTeamEvent`. */
+function sortByName(members: TeamMember[]): TeamMember[] {
+  return [...members].sort((a, b) => memberName(a).localeCompare(memberName(b)));
+}
+
+/** Read the roster. Idempotent. Epoch-guarded: a response for project A
+ *  that lands after a switch to B is dropped. */
 async function hydrate(client: DaemonClient): Promise<void> {
   const epoch = captureClusterEpoch();
   setState('loading', true);
-  const res = await client.teamList();
+  const res = await client.projectAgents();
   if (!isCurrentEpoch(epoch)) {
     log.debug('[swap-guard] dropping stale team roster');
     return;
   }
   if (res.ok) {
-    setState({ list: sortByPinned(res.data ?? []), hydrated: true, loading: false, error: null });
-  } else {
-    // A daemon that doesn't expose /team yet (older than ATM9) returns
-    // 404 — treat as an empty roster, not a hard error, so the panel
-    // renders its empty state instead of a red banner.
-    const soft = res.status === 404 || res.status === 0;
-    setState({
-      list: [],
-      hydrated: true,
-      loading: false,
-      error: soft ? null : `Failed to load team (HTTP ${res.status})`,
-    });
-    if (!soft) log.warn('teamStore.hydrate failed', { status: res.status });
+    setState({ list: sortByName(res.data.agents ?? []), hydrated: true, loading: false, error: null });
+    // Drop cached records whose rev moved, so editors re-read them.
+    for (const m of state.list) {
+      const d = state.details[m.id];
+      if (d && d.rev !== m.rev) setState('details', m.id, undefined as unknown as ShownRecord);
+    }
+    return;
   }
+  setState({ list: [], hydrated: true, loading: false, error: res.error || 'Failed to load the team.' });
+  log.warn('teamStore.hydrate failed', { status: res.status, failure: res.failure });
 }
 
-/** Lazy-load one member's init-prompt body (GET /team/<id>). Cached. */
-async function detail(client: DaemonClient, id: string, force = false): Promise<TeamMemberDetail | null> {
-  if (!force && state.details[id]) return state.details[id]!;
+/** Read one member's whole record (body + rev). Cached per rev. */
+async function detail(client: DaemonClient, id: string, force = false): Promise<ShownRecord | null> {
+  const cached = state.details[id];
+  if (!force && cached && cached.rev === get(id)?.rev) return cached;
   const epoch = captureClusterEpoch();
-  const res = await client.teamGet(id);
+  const res = await client.projectShow(id);
   if (!res.ok) {
     log.warn('teamStore.detail failed', { id, status: res.status });
     return null;
   }
-  // AX5 — same class as the roster: member ids collide across projects,
-  // so a late detail would populate another cluster's cache.
+  // Member ids collide across projects — a late read must not populate
+  // another project's cache.
   if (!isCurrentEpoch(epoch)) return null;
   setState('details', id, res.data);
   return res.data;
 }
 
-/** Look up a member from the list (frontmatter only, no body). */
+/** Look up a member from the roster. */
 function get(id: string | null | undefined): TeamMember | undefined {
   if (!id) return undefined;
   return state.list.find((m) => m.id === id);
 }
 
-// ── Mutations ───────────────────────────────────────────────────────
-
-async function create(
-  client: DaemonClient,
-  body: TeamCreateBody,
-): Promise<{ ok: true; member: TeamMember } | { ok: false; status: number; error?: string }> {
-  const res = await client.teamCreate(body);
-  if (!res.ok) {
-    // TMR4 — the daemon says WHY (an id it could not mint, a model the
-    // client does not accept); `HTTP 400` alone sent the operator back
-    // to the form with nothing to change.
-    return { ok: false, status: res.status, error: teamErrorText(res.status, res.body) };
-  }
-  // Optimistic insert so the card shows immediately; the team.created
-  // WS event will re-hydrate the authoritative list right after.
-  insertOptimistic(res.data);
-  return { ok: true, member: res.data };
+/** Lower-case slug for a new member id. */
+export function memberSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
 }
 
-/** Put a freshly created member on the roster immediately and mark it as
- *  new (the card rings emerald until the highlight expires). The
- *  authoritative list arrives right after, via the team.created event. */
-function insertOptimistic(member: TeamMember): void {
-  setState('list', (prev) => sortByPinned([...prev.filter((m) => m.id !== member.id), member]));
-  setState('recentlyCreated', member.id);
+function uniqueId(base: string): string {
+  const root = base || 'member';
+  if (!get(root)) return root;
+  for (let i = 2; ; i++) {
+    const id = `${root}-${i}`;
+    if (!get(id)) return id;
+  }
+}
+
+function markCreated(id: string): void {
+  setState('recentlyCreated', id);
   setTimeout(() => {
-    if (state.recentlyCreated === member.id) setState('recentlyCreated', null);
+    if (state.recentlyCreated === id) setState('recentlyCreated', null);
   }, 8000);
 }
 
-/** TMR3 — POST /team/<id>/duplicate. The whole card under a new id,
- *  born internal + deletable whatever the original was. */
-async function duplicate(
-  client: DaemonClient,
-  id: string,
-): Promise<{ ok: true; member: TeamMember } | { ok: false; status: number; error?: string }> {
-  const res = await client.teamDuplicate(id);
-  if (!res.ok) {
-    log.warn('teamStore.duplicate failed', { id, status: res.status });
-    return { ok: false, status: res.status, error: teamErrorText(res.status, res.body) };
-  }
-  insertOptimistic(res.data);
-  return { ok: true, member: res.data };
+// ── Mutations ───────────────────────────────────────────────────────
+
+/** Create a member. `fields.id` is minted from the title when absent. */
+async function create(client: DaemonClient, fields: ProjectFields): Promise<TeamWriteResult> {
+  const title = typeof fields.title === 'string' ? fields.title : '';
+  const id = typeof fields.id === 'string' && fields.id ? fields.id : uniqueId(memberSlug(title));
+  const epoch = captureClusterEpoch();
+  const res = await client.projectNew('members', { ...fields, id });
+  if (!res.ok) return { ok: false, conflict: res.failure === 'conflict', error: res.error };
+  if (!isCurrentEpoch(epoch)) return { ok: true, id };
+  await hydrate(client);
+  markCreated(id);
+  return { ok: true, id };
 }
 
+/** The whole member under a new id. */
+async function duplicate(client: DaemonClient, id: string): Promise<TeamWriteResult> {
+  const src = get(id);
+  const rec = await detail(client, id);
+  if (!src || !rec) return { ok: false, conflict: false, error: 'That member no longer exists.' };
+  const copyId = uniqueId(`${id}-copy`);
+  return create(client, {
+    id: copyId,
+    title: `${memberName(src)} (copy)`,
+    client: src.client,
+    provider: src.provider,
+    model: src.model,
+    effort: src.effort,
+    context: src.context ?? [],
+    exposure: 'internal',
+    body: rec.body ?? '',
+  });
+}
+
+/** Change fields of a member read at `rev`. On a conflict the roster and
+ *  the record are re-read, and the result says so. */
 async function update(
   client: DaemonClient,
   id: string,
-  body: TeamPatchBody,
-): Promise<
-  | { ok: true; member: TeamMember; applied?: TeamApplied }
-  | { ok: false; status: number; error?: string }
-> {
-  const prevList = state.list;
-  const prevDetail = state.details[id];
-  // Optimistic patch on both the list row and the cached detail.
-  setState('list', (m) => m.id === id, (m) => ({ ...m, ...body }));
-  if (prevDetail) setState('details', id, (d) => ({ ...d, ...body }));
-  const res = await client.teamUpdate(id, body);
-  if (!res.ok) {
-    // Rollback.
-    setState('list', prevList);
-    if (prevDetail) setState('details', id, prevDetail);
-    return { ok: false, status: res.status, error: teamErrorText(res.status, res.body) };
+  fields: ProjectFields,
+  rev: number,
+): Promise<TeamWriteResult> {
+  const epoch = captureClusterEpoch();
+  const res = await client.projectSet(id, fields, rev);
+  if (!isCurrentEpoch(epoch)) return res.ok ? { ok: true, id } : { ok: false, conflict: false, error: res.error };
+  if (res.ok || res.failure === 'conflict') {
+    await hydrate(client);
+    await detail(client, id, /*force*/ true);
   }
-  const applied = res.data.applied;
-  setState('list', (m) => m.id === id, () => res.data);
-  if (prevDetail) setState('details', id, (d) => ({ ...d, ...res.data }));
-  // TEG-3 — revoke hygiene: flipping to internal destroys the token
-  // server-side; drop the cached copy immediately so no stale token
-  // lingers in memory (the merge above wouldn't clear it).
-  if (body.exposure === 'internal' && state.details[id]) {
-    setState('details', id, 'token', undefined);
-  }
-  return { ok: true, member: res.data, applied };
+  if (!res.ok) return { ok: false, conflict: res.failure === 'conflict', error: res.error };
+  if (fields.exposure === 'internal') setState('tokens', id, undefined as unknown as string);
+  return { ok: true, id };
 }
 
-/** TEG-3 — POST /team/<id>/token/rotate. On success, patches the cached
- *  detail so the panel shows the fresh token without a refetch. The
- *  token lives ONLY in this in-memory store — never in localStorage. */
+/** Delete a member read at `rev`. `dangling` lists the records that still
+ *  point at it (`<table> <id>.<column>`) for the operator to fix. */
+async function remove(
+  client: DaemonClient,
+  id: string,
+): Promise<{ ok: true; dangling: string[] } | { ok: false; conflict: boolean; error: string }> {
+  const rev = state.details[id]?.rev ?? get(id)?.rev;
+  if (rev === undefined) return { ok: false, conflict: false, error: 'That member no longer exists.' };
+  const epoch = captureClusterEpoch();
+  const res = await client.projectRemove(id, rev);
+  if (!isCurrentEpoch(epoch)) return res.ok ? { ok: true, dangling: res.data.dangling ?? [] } : { ok: false, conflict: false, error: res.error };
+  if (res.ok || res.failure === 'conflict') await hydrate(client);
+  if (!res.ok) return { ok: false, conflict: res.failure === 'conflict', error: res.error };
+  setState('details', id, undefined as unknown as ShownRecord);
+  setState('tokens', id, undefined as unknown as string);
+  return { ok: true, dangling: res.data.dangling ?? [] };
+}
+
+/** One line for what a delete left behind, or null when nothing did. */
+export function danglingText(dangling: readonly string[]): string | null {
+  if (dangling.length === 0) return null;
+  const shown = dangling.slice(0, 5).join(', ');
+  const more = dangling.length > 5 ? ` and ${dangling.length - 5} more` : '';
+  return `Deleted. Still pointing at it: ${shown}${more} — update those fields.`;
+}
+
+/** TEG-3 — mint a fresh bearer token for an external member; the old one
+ *  stops working immediately. Kept in memory only. */
 async function rotateToken(
   client: DaemonClient,
   id: string,
 ): Promise<{ ok: true; token: string } | { ok: false; status: number; error?: string }> {
+  const epoch = captureClusterEpoch();
   const res = await client.teamRotateToken(id);
   if (!res.ok) {
     log.warn('teamStore.rotateToken failed', { id, status: res.status });
     return { ok: false, status: res.status, error: res.body };
   }
-  if (state.details[id]) setState('details', id, 'token', res.data.token);
+  if (isCurrentEpoch(epoch)) setState('tokens', id, res.data.token);
   return { ok: true, token: res.data.token };
-}
-
-async function remove(
-  client: DaemonClient,
-  id: string,
-): Promise<
-  | { ok: true; result: TeamDeleteResult }
-  | { ok: false; status: number; error?: string }
-> {
-  const res = await client.teamDelete(id);
-  if (!res.ok) {
-    return { ok: false, status: res.status, error: teamErrorText(res.status, res.body) };
-  }
-  setState('list', (prev) => prev.filter((m) => m.id !== id));
-  setState('details', id, undefined as unknown as TeamMemberDetail);
-  return { ok: true, result: res.data };
 }
 
 // ── WS ──────────────────────────────────────────────────────────────
 
-/** Handle a `team.*` WS event. Any of created/updated/deleted just
- *  re-hydrates the list (the payload is only { id, ts }). Cheap: the
- *  roster is small and this endpoint is anonymous. */
-function onTeamEvent(client: DaemonClient, ev: DaemonEvent): void {
-  const t = ev.type;
-  // TEG-3 — external request lifecycle { member, request_id, ts }.
-  // External convs are ordinary instances (counts move via conv.*);
-  // here we only flash a short-lived activity pulse on the card.
-  if (t === 'team.request.created' || t === 'team.request.done' || t === 'team.request.error') {
-    const member = typeof ev.member === 'string' ? ev.member : null;
-    if (!member) return;
-    const stamp = Date.now();
-    setState('requestPulse', member, stamp);
-    setTimeout(() => {
-      if (state.requestPulse[member] === stamp) {
-        setState('requestPulse', member, undefined as unknown as number);
-      }
-    }, 4000);
-    return;
-  }
-  if (t === 'team.created' || t === 'team.updated' || t === 'team.deleted') {
-    const id = typeof ev.id === 'string' ? ev.id : null;
-    if (t === 'team.deleted' && id) {
-      setState('list', (prev) => prev.filter((m) => m.id !== id));
-      setState('details', id, undefined as unknown as TeamMemberDetail);
+/** TEG-3 — external request lifecycle { member, request_id, ts }: flash a
+ *  short-lived activity pulse on the member's card. */
+function onTeamEvent(ev: DaemonEvent): void {
+  const member = typeof ev.member === 'string' ? ev.member : null;
+  if (!member) return;
+  const stamp = Date.now();
+  setState('requestPulse', member, stamp);
+  setTimeout(() => {
+    if (state.requestPulse[member] === stamp) {
+      setState('requestPulse', member, undefined as unknown as number);
     }
-    // ATM14g — no conv surgery here any more. Saving a member's engine makes
-    // the DAEMON stamp it onto every conv bound to that member and emit one
-    // `conv.meta_updated` per conv, which `state/chat/conv-events` mirrors.
-    // That reaches every tab, survives a restart, and applies to a chained
-    // turn — none of which a browser-side sweep could do. All this event
-    // still owes is a fresh roster for the cards.
-    void hydrate(client);
-    // Drop any stale cached body for an updated member so the editor
-    // re-fetches the fresh prompt next time it opens.
-    if (t === 'team.updated' && id && state.details[id]) {
-      void detail(client, id, /*force*/ true);
-    }
-  }
+  }, 4000);
 }
 
 export const teamStore = {

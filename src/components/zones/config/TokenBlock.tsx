@@ -1,6 +1,6 @@
 import { mcAlert } from '~/lib/modal';
 import { Block, BtnRow, Btn } from './atoms';
-import { ARCHITECT_TOKEN } from './yaml-shortcut';
+import { ARCHITECT_TOKEN } from './cluster-config';
 
 export function TokenBlock() {
   function clearLocal() {

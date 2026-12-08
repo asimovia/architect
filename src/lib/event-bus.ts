@@ -1,6 +1,6 @@
 /**
  * event-bus.ts — single subscription point from the daemon WS into the
- * M2 bounded stores (chatStore + serverStore).
+ * M2 bounded stores (chatStore + projectStore).
  *
  * Why one bus, not per-component listeners (audit §2.3): a per-component
  * `ws.onAny(...)` survives HMR / route changes silently because Solid
@@ -11,44 +11,28 @@
  * Routing:
  *   chat.user / chat.assistant.* / chat.cancelled  → chatStore.ingestEvent
  *   delegate.* (BT-17 delegation cards)            → chatStore.ingestEvent
- *   state.rebuilt / task.* / initiative.* /
- *   module.* / docs.* / links.updated /
- *   protocols.updated                              → serverStore.refresh
- *                                                    (debounced)
+ *   conv.* / queue.* / run.* / team.request.*      → their live stores
+ *
+ * Project data (tasks, initiatives, modules, docs, members) does not ride
+ * this bus: `projectStore.startChangeFeed` polls the project history and
+ * refreshes on change.
  *
  * Tool / task.lifecycle events still ride the legacy `store.events()`
  * ring used by ChatBubbles; they don't need a hook here because the
  * legacy `startLive` pipe stays wired until M9.
  */
 
-import type { DaemonClient, RunRecord } from './daemon-client';
+import type { RunRecord } from './daemon-client';
 import type { DaemonWS, DaemonEvent } from './ws';
 import type { RunnerAuthRequest } from '~/state/daemon';
 import { chatStore } from '~/state/chat';
-import { serverStore } from '~/state/server';
 import { storyStore } from '~/state/story';
 import { teamStore } from '~/state/team';
 import { applyRemoteQueue } from '~/lib/queue';
 import { daemonStore } from '~/state/daemon';
 import { viewStore } from '~/state/view';
-import { bumpContextRev } from '~/state/context-sync';
 import { log } from './log';
 import { DELEGATE_EVENT_PREFIX } from './delegation';
-
-const SNAPSHOT_REFRESH_TYPES = new Set<string>([
-  'state.rebuilt',
-  'task.created',
-  'task.updated',
-  'task.deleted',
-  'initiative.created',
-  'initiative.updated',
-  'initiative.deleted',
-  'module.created',
-  'module.updated',
-  'docs.updated',
-  'links.updated',
-  'protocols.updated',
-]);
 
 const CHAT_TYPE_PREFIX = 'chat.';
 const RUN_TYPE_PREFIX = 'run.';
@@ -58,15 +42,13 @@ const RUN_TYPE_PREFIX = 'run.';
 const QUEUE_TYPE_PREFIX = 'queue.';
 // py-1.11.0 — chat-state-rearchitecture. Conv lifecycle events emitted
 // at exact mutation points so cockpits update the rail without
-// polling /state. Active-cluster only — non-active clusters refetch
+// polling. Active-cluster only — non-active clusters refetch
 // on switch back via bindCluster's hydration path.
 const CONV_TYPE_PREFIX = 'conv.';
-// agent-team (ATM3) — roster lifecycle events (team.created | updated |
-// deleted). Active-cluster only, same isolation rule as conv.*/run.*.
-// TEG-3 — the same prefix also carries the external-gateway request
-// lifecycle (team.request.created | done | error {member, request_id,
-// ts}); teamStore.onTeamEvent fans them into the roster activity pulse.
-const TEAM_TYPE_PREFIX = 'team.';
+// TEG-3 — external-gateway request lifecycle (team.request.created |
+// done | error {member, request_id, ts}); teamStore.onTeamEvent fans them
+// into the roster activity pulse. Active-cluster only.
+const TEAM_REQUEST_PREFIX = 'team.request.';
 
 /**
  * LAL5 — light up the ✨NEW badge + flash for a roadmap row an agent
@@ -99,7 +81,6 @@ function markAnchorNovelty(ev: DaemonEvent): void {
  */
 export function attachEventBus(
   ws: DaemonWS,
-  client: DaemonClient,
   clusterKey: string,
   onRunnerAuth?: (req: RunnerAuthRequest | null) => void,
 ): () => void {
@@ -119,11 +100,6 @@ export function attachEventBus(
   //   - `run.*`   — was UNGUARDED; storyStore has a single facade.
   //                 Now drops events for non-active clusters silently;
   //                 storyStore.hydrate refetches on switch-back.
-  //   - `state.*` / `task.*` / `initiative.*` / `module.*` /
-  //     `docs.*` / `links.updated` / `protocols.updated`
-  //                — refresh is keyed by clusterKey, writes to
-  //                serverStore.byCluster[clusterKey]; that side IS
-  //                cluster-scoped. Kept as-is.
   const isActiveCluster = (): boolean => daemonStore.state.activeId === clusterKey;
 
   const unsubscribe = ws.onAny((ev: DaemonEvent) => {
@@ -209,16 +185,12 @@ export function attachEventBus(
       if (Array.isArray(next)) applyRemoteQueue(next as string[]);
       return;
     }
-    if (t.startsWith(TEAM_TYPE_PREFIX)) {
-      // agent-team (ATM3) — roster changed; TEG-3 — team.request.*
-      // external-gateway activity. Active-cluster only; a non-active
-      // bus's roster refreshes on switch-back via teamStore.hydrate
-      // in the boot chain.
+    if (t.startsWith(TEAM_REQUEST_PREFIX)) {
       if (!isActiveCluster()) {
         log.debug('[event-bus] dropping team.* from non-active cluster', { clusterKey, active: daemonStore.state.activeId, type: t });
         return;
       }
-      teamStore.onTeamEvent(client, ev);
+      teamStore.onTeamEvent(ev);
       return;
     }
     if (t.startsWith(RUN_TYPE_PREFIX)) {
@@ -236,24 +208,6 @@ export function attachEventBus(
       }
       const run = (ev as { run?: RunRecord }).run;
       if (run) storyStore.ingestRunEvent({ type: t, run });
-      return;
-    }
-    if (SNAPSHOT_REFRESH_TYPES.has(t)) {
-      // serverStore.refresh writes to byCluster[clusterKey] — already
-      // cluster-scoped on the WRITE side. Safe to call from any bus.
-      void serverStore.refresh(client, clusterKey);
-      return;
-    }
-    if (t === 'context.changed') {
-      // Daemon detected a `.meshkore/context/` change (an agent it
-      // spawned edited the project context). Bump the revision so the
-      // Context tab re-fetches its tree + any expanded bodies live.
-      // Active-cluster only — same isolation rule as conv.*/run.*.
-      if (!isActiveCluster()) {
-        log.debug('[event-bus] dropping context.changed from non-active cluster', { clusterKey, active: daemonStore.state.activeId });
-        return;
-      }
-      bumpContextRev();
       return;
     }
     // py-1.12.5 — Runner auth events. State lives in daemonStore;

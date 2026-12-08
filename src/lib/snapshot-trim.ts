@@ -2,15 +2,11 @@
  * snapshot-trim.ts — AX7 (UX-F4). What of a daemon snapshot is allowed
  * into localStorage, and how it degrades when it doesn't fit.
  *
- * The cockpit's `/state` payload is unbounded: every initiative and
- * every task carries its full markdown `body`, and `docs` is a whole
- * tree. On a mature cluster that is megabytes — far past any
- * localStorage quota, and useless as a first-paint cache because the
- * roadmap rows render from frontmatter alone (bodies are fetched on
- * expand via `readMarkdownFile(path)`).
- *
- * So the cache stores the SHAPE, never the prose, and a hard budget
- * decides what survives. Over budget we degrade in stages rather than
+ * The project snapshot is made of `query` rows (columns only — bodies
+ * are read on expand with `show`), so it is already the SHAPE, never
+ * the prose. The trim still refuses any `body` that slipped in, and a
+ * hard budget decides what survives: a project with thousands of rows
+ * can still outgrow it. Over budget we degrade in stages rather than
  * writing nothing: a cluster whose roadmap alone blows the cap should
  * still get its chat rail painted instantly.
  *
@@ -20,7 +16,7 @@
  * daemon.
  */
 
-export const SNAPSHOT_CACHE_VERSION = 1;
+export const SNAPSHOT_CACHE_VERSION = 3;
 
 /**
  * Per-cluster byte budget. localStorage gives a browser ~5 MB for the
@@ -91,39 +87,22 @@ function stripBodies(entries: unknown): JsonObject[] {
   return out;
 }
 
+/** Row tables of a `ProjectSnapshot`, in the order they are given up. */
+const ROW_TABLES = ['tasks', 'initiatives', 'modules', 'docs', 'records'] as const;
+
+/** Tables the roadmap does not need for its first paint. */
+const SECONDARY_TABLES = ['modules', 'docs', 'records'] as const;
+
 /**
- * Cache-safe copy of a `ServerSnapshot`.
- *
- * Dropped outright: `docs` (a full tree the knowledge zone re-fetches
- * anyway) and every `body`. Everything the roadmap/module rows read —
- * ids, titles, status, module, initiative, deps, resolution pointers —
- * is frontmatter-sized and stays.
+ * Cache-safe copy of a `ProjectSnapshot`: the cluster config, the
+ * timestamp and every row table, minus any `body`.
  */
 export function trimServerSnapshot(snap: unknown): JsonObject | null {
   if (!isObject(snap)) return null;
   const out: JsonObject = {};
   if (isObject(snap.cluster)) out.cluster = snap.cluster;
   if (typeof snap.generated_at === 'string') out.generated_at = snap.generated_at;
-
-  const modules = asArray(snap.modules)
-    .map((m) => {
-      if (!isObject(m)) return null;
-      const copy: JsonObject = { ...m };
-      if ('tasks' in copy) copy.tasks = stripBodies(copy.tasks);
-      return copy;
-    })
-    .filter((m): m is JsonObject => m !== null);
-  if (modules.length > 0) out.modules = modules;
-
-  if (isObject(snap.roadmap)) {
-    const roadmap: JsonObject = {};
-    roadmap.tasks = stripBodies(snap.roadmap.tasks);
-    if (isObject(snap.roadmap.stats)) roadmap.stats = snap.roadmap.stats;
-    out.roadmap = roadmap;
-  }
-
-  const initiatives = stripBodies(snap.initiatives);
-  if (initiatives.length > 0) out.initiatives = initiatives;
+  for (const t of ROW_TABLES) out[t] = stripBodies(snap[t]);
   return out;
 }
 
@@ -175,8 +154,8 @@ function capConvs(chat: JsonObject, max: number): JsonObject {
  * over budget.
  *
  * The order is what costs the operator least on a cold boot: old convs
- * they would have to scroll for, then the module tree (whose rows also
- * come from `cluster.modules`), then the roadmap.
+ * they would have to scroll for, then the module tree, knowledge tree
+ * and records (each re-read with the first refresh), then the roadmap.
  *
  * Note what is deliberately NOT a stage: a PARTIAL roadmap. Initiative
  * cards show "19/20 tasks", counted from the task list — cache half of
@@ -190,7 +169,7 @@ function degrade(env: CachedSnapshotEnvelope, stage: number): CachedSnapshotEnve
   if (stage === 1) return { ...env, stage, chat: capped };
   if (stage === 2 && env.server) {
     const server: JsonObject = { ...env.server };
-    delete server.modules;
+    for (const t of SECONDARY_TABLES) server[t] = [];
     return { ...env, stage, server, chat: capped };
   }
   if (stage === 3) return { ...env, stage, server: null, chat: capped };

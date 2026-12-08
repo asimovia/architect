@@ -2,8 +2,10 @@
  * ExternalAccessSection — TEG-3 exposure toggle, bearer token and the
  * connection snippet (MemberDetailPanel section 4).
  *
- * The token is read from teamStore's in-memory detail cache only, never
- * localStorage, and never rendered unless the operator reveals it — the
+ * The project stores only the exposure; the bearer token is minted by
+ * `/team/<id>/token/rotate` and known in this tab only after that call
+ * (teamStore's in-memory `tokens`, never localStorage). Going external
+ * mints one. It is never rendered unless the operator reveals it — the
  * masked field and the snippet's `<token — use Copy>` placeholder exist
  * so a shared screen doesn't leak a credential that never expires.
  * Copy always puts the REAL token on the clipboard.
@@ -16,6 +18,7 @@
 import { Show, createEffect, createSignal } from 'solid-js';
 import { daemonStore } from '~/state/daemon';
 import { teamStore } from '~/state/team';
+import type { ProjectFields } from '~/lib/daemon-client';
 import { connectionSnippet } from '~/lib/team-snippet';
 import { useClipboard } from '~/lib/use-clipboard';
 import { ConfirmButtons } from '~/components/ui/ConfirmButtons';
@@ -27,15 +30,13 @@ export function ExternalAccessSection(props: {
   exposure: string;
   savingSection: string | null;
   onError: (msg: string) => void;
-  /** PATCH one section; the panel owns the store call + rollback. */
-  onSave: (section: string, body: Record<string, unknown>) => Promise<void>;
+  /** Write one section; the panel owns the store call. */
+  onSave: (section: string, fields: ProjectFields) => Promise<void>;
   onSavingSection: (section: string | null) => void;
 }) {
   const client = () => daemonStore.state.client;
   const isExternal = (): boolean => props.exposure === 'external';
-  // Read the store directly so rotate / revoke stay reactive without
-  // re-running a resource.
-  const token = (): string | null => teamStore.state.details[props.memberId]?.token ?? null;
+  const token = (): string | null => teamStore.state.tokens[props.memberId] ?? null;
 
   const [open, setOpen] = createSignal(false);
   const [revealed, setRevealed] = createSignal(false);
@@ -63,10 +64,7 @@ export function ExternalAccessSection(props: {
   const goExternal = async (): Promise<void> => {
     if (isExternal()) return;
     await props.onSave('exposure', { exposure: 'external' });
-    // The PATCH response is frontmatter-only; force-refetch the detail so
-    // the freshly minted token lands in the cache.
-    const c = client();
-    if (c) await teamStore.detail(c, props.memberId, /*force*/ true);
+    if (teamStore.get(props.memberId)?.exposure === 'external') await regenerate();
   };
 
   const revoke = async (): Promise<void> => {
@@ -159,7 +157,7 @@ export function ExternalAccessSection(props: {
                 when={token()}
                 fallback={
                   <p class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/30 rounded px-2.5 py-1.5">
-                    Token unavailable — the daemon didn't return it (needs py-1.30.0+). Try reopening this panel.
+                    The token is only shown right after it is minted. Regenerate to get a new one (the current token stops working).
                   </p>
                 }
               >

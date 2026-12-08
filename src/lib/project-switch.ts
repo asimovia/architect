@@ -17,7 +17,7 @@
 import { createEffect, createRoot, createSignal } from 'solid-js';
 import { daemonStore } from '~/state/daemon';
 import { projectsStore } from '~/state/projects';
-import { serverStore } from '~/state/server';
+import { projectStore } from '~/state/project';
 import { chatStore } from '~/state/chat';
 import { teamStore } from '~/state/team';
 import { clientsStore } from '~/state/clients';
@@ -105,7 +105,7 @@ async function switchProjectImpl(
   const prevPort = projectsStore.state.activePort;
   const prevClusterId: string | null = projectsStore.state.activeClusterId;
   projectsStore.setActive(port, targetClusterId);
-  serverStore.beginSwitch(targetKey);
+  projectStore.beginSwitch(targetKey);
   chatStore.bindCluster(targetClusterId);
   viewStore.bindCluster(targetClusterId);
   teamStore.bindCluster(targetClusterId);
@@ -163,7 +163,7 @@ async function switchProjectImpl(
     // loader for a project that never attached.
     if (outcome.reason === 'cancelled') {
       if (prevPort !== null) projectsStore.setActive(prevPort, prevClusterId);
-      serverStore.setActiveCluster(prevActiveId);
+      projectStore.setActiveCluster(prevActiveId);
       if (prevActiveId) {
         const prevCid = daemonStore.state.instances[prevActiveId]?.health?.cluster_id ?? prevClusterId;
         chatStore.bindCluster(prevCid);
@@ -391,7 +391,7 @@ function evictLocalProject(
   clusterKey: string,
 ): void {
   daemonStore.disconnectInstance(clusterKey);
-  serverStore.clearForCluster(clusterKey);
+  projectStore.clearForCluster(clusterKey);
   chatStore.clearClusterChat(clusterKey);
   clearCachedSnapshot(clusterKey);
   kp.forget({ cluster_id: target.cluster_id ?? undefined, port: target.port });

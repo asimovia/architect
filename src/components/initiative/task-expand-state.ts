@@ -2,7 +2,7 @@
  * task-expand-state.ts — which task bodies are open, keyed by task id.
  *
  * AX14 (cockpit-excellence). This state is deliberately MODULE-level,
- * not per-row: the cockpit re-polls `/state` every ~2s and the roadmap
+ * not per-row: the cockpit re-reads the project on every change and the roadmap
  * `<For>` recreates the task rows on each refresh, so a per-component
  * signal reset and the detail auto-collapsed after 2s (operator field
  * report 2026-06-19). A module signal survives the recreation, exactly

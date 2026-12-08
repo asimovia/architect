@@ -7,25 +7,25 @@
  * generated from, so it deliberately drops the in-flight noise (live
  * output, spinners) and keeps the durable facts.
  *
- * The body is fetched once at TaskRow level (RTR2) and threaded in, so
+ * The record is read once at TaskRow level (RTR2) and threaded in, so
  * the always-visible summary line and this deep-expanded view share a
- * single read.
+ * single read. Who/when/files live in the row's `extra`.
  */
 
 import { For, Show, createMemo } from 'solid-js';
-import type { ServerTask } from '~/state/server';
-import { activeAgentByTask, convForTask } from '~/state/server';
+import { activeAgentByTask, convForTask, type TaskRow } from '~/state/project';
+import type { ShownRecord } from '~/lib/daemon-client';
 import { chatStore } from '~/state/chat';
 import type { ChatMsg } from '~/state/chat';
 import { CollapsibleText } from '~/components/ui/CollapsibleText';
-import { extractResolution, taskCommits, taskFiles } from '~/lib/task-md';
+import { taskCommits, taskFiles, taskResolution } from '~/lib/task-md';
 import { fullStamp } from '~/lib/format-time';
 
-export function TaskDetail(props: { task: ServerTask; archived?: boolean; body: string }) {
+export function TaskDetail(props: { task: TaskRow; archived?: boolean; record: ShownRecord | null }) {
   const conv = createMemo<string | undefined>(() => convForTask(props.task.id));
 
-  // Fallback summary: the live conv's final message, for tasks resolved
-  // before the daemon began persisting `## Resolution` (graceful).
+  // Fallback summary: the conv's final message, for a task closed without
+  // a written resolution.
   const convFinal = (): string => {
     const c = conv();
     const msgs = c ? (chatStore.state.convMap[c] ?? []) : [];
@@ -33,12 +33,13 @@ export function TaskDetail(props: { task: ServerTask; archived?: boolean; body: 
     return (m?.text ?? '').trim();
   };
 
-  const resolution = (): string => extractResolution(props.body) || convFinal();
-  const files = (): string[] => taskFiles(props.task as unknown as Record<string, unknown>);
-  const commits = (): string[] => taskCommits(props.task as unknown as Record<string, unknown>);
-  const completedStamp = (): string => fullStamp(String(props.task.completed_at ?? ''));
+  const extra = (): Record<string, unknown> => props.task.extra ?? {};
+  const resolution = (): string => taskResolution(props.record) || convFinal();
+  const files = (): string[] => taskFiles(extra());
+  const commits = (): string[] => taskCommits(extra());
+  const completedStamp = (): string => fullStamp(String(extra().completed_at ?? ''));
   const resolvedBy = (): string =>
-    String(props.task.resolved_by ?? '') ||
+    String(extra().resolved_by ?? '') ||
     activeAgentByTask()[props.task.id] ||
     chatStore.state.convs[conv() ?? '']?.agent_id ||
     '—';

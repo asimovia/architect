@@ -1,5 +1,5 @@
 import { daemonStore } from '~/state/daemon';
-import { clusterInfo } from '~/state/server';
+import { clusterInfo } from '~/state/project';
 import { useTlsDaemon } from '~/lib/transport';
 import { Block, KV } from './atoms';
 

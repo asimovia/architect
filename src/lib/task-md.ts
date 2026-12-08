@@ -1,6 +1,6 @@
 /**
- * task-md.ts — pure parsers for a task's on-disk markdown (Standard §4,
- * `## Resolution` from v26).
+ * task-md.ts — pure parsers for a task record's body (Standard §4,
+ * `## Resolution` from v26) and its `extra` fields.
  *
  * AX14 (cockpit-excellence). Extracted verbatim out of InitiativeCard so
  * the regexes can be reasoned about (and tested) without a Solid runtime.
@@ -36,6 +36,15 @@ export function stripResolutionMetaPrefix(text: string): string {
     .trim();
 }
 
+/** The task's resolution: the record's own `resolution` field when the
+ *  closer wrote one, else the `## Resolution` section of its body. */
+export function taskResolution(record: { resolution?: unknown; body?: unknown } | null): string {
+  if (!record) return '';
+  const own = typeof record.resolution === 'string' ? stripResolutionMetaPrefix(record.resolution) : '';
+  if (own) return own;
+  return extractResolution(typeof record.body === 'string' ? record.body : '');
+}
+
 /** The task description = the body intro (after frontmatter + H1 title,
  *  before the first `##` section). */
 export function extractDescription(body: string): string {
@@ -45,17 +54,17 @@ export function extractDescription(body: string): string {
   return (idx >= 0 ? b.slice(0, idx) : b).trim();
 }
 
-/** Files modified by the task — `files_changed` once the daemon records
- *  it (QX5). Unknown/absent → empty, never a partial guess. */
-export function taskFiles(task: Record<string, unknown>): string[] {
-  const fc = Array.isArray(task.files_changed) ? (task.files_changed as unknown[]) : null;
+/** Files modified by the task — `files_changed` in the record's `extra`
+ *  (QX5). Unknown/absent → empty, never a partial guess. */
+export function taskFiles(extra: Record<string, unknown>): string[] {
+  const fc = Array.isArray(extra.files_changed) ? (extra.files_changed as unknown[]) : null;
   if (fc) return fc.filter((x): x is string => typeof x === 'string' && x.length > 0);
   return [];
 }
 
-/** Short commit SHAs persisted on the task, the fallback for `taskFiles`. */
-export function taskCommits(task: Record<string, unknown>): string[] {
-  const cs = Array.isArray(task.commit_shas) ? (task.commit_shas as unknown[]) : null;
+/** Short commit SHAs in the record's `extra`, the fallback for `taskFiles`. */
+export function taskCommits(extra: Record<string, unknown>): string[] {
+  const cs = Array.isArray(extra.commit_shas) ? (extra.commit_shas as unknown[]) : null;
   if (cs) {
     return cs
       .filter((x): x is string => typeof x === 'string' && x.length > 0)

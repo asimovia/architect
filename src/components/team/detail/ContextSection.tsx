@@ -9,7 +9,7 @@
  * card claimed.
  *
  * The project already maintains the right vocabulary: the knowledge tree
- * (`context/_index.yaml`), whose top-level branches ARE the categories an
+ * (docs with a `node` id), whose top-level branches ARE the categories an
  * operator thinks in — the idea, the architecture, deploy, credentials,
  * the modules. So this is a checklist of real branches, and picking one
  * pins that whole subtree into the member's briefing.
@@ -19,10 +19,11 @@
  * field existed.
  */
 
-import { For, Show, createMemo, createResource } from 'solid-js';
-import { daemonStore } from '~/state/daemon';
+import { For, Show, createMemo } from 'solid-js';
+import { allDocs, projectStore } from '~/state/project';
 import { SectionSaveButton } from '~/components/ui/SectionSaveButton';
-import type { KnowledgeNode } from '~/lib/daemon-client';
+import type { ProjectFields } from '~/lib/daemon-client';
+import { buildKnowledgeTree, countNodes } from '~/lib/knowledge-tree';
 
 interface Branch {
   id: string;
@@ -32,26 +33,14 @@ interface Branch {
   size: number;
 }
 
-function countNodes(n: KnowledgeNode): number {
-  return 1 + (n.children ?? []).reduce((a, c) => a + countNodes(c), 0);
-}
-
 export function ContextSection(props: {
   context: string[];
   onContext: (next: string[]) => void;
   saving: boolean;
-  onSave: (body: Record<string, unknown>) => void;
+  onSave: (fields: ProjectFields) => void;
 }) {
-  // Reactive source, not a bare read: the client is null during boot and
-  // an always-mounted panel would otherwise cache the empty result.
-  const client = () => daemonStore.state.client;
-  const [tree] = createResource(client, async (c) => {
-    const res = await c.knowledgeTree();
-    return res.ok ? (res.data?.tree ?? []) : [];
-  });
-
   const branches = createMemo<Branch[]>(() =>
-    (tree() ?? []).map((n) => ({
+    buildKnowledgeTree(allDocs()).map((n) => ({
       id: n.id,
       title: n.title,
       desc: n.desc,
@@ -67,7 +56,7 @@ export function ContextSection(props: {
 
   // A branch the member names that the tree no longer has: shown so the
   // operator can see and clear it, rather than it vanishing from the form
-  // while staying in the file.
+  // while staying on the member.
   const orphans = createMemo(() => {
     const known = new Set(branches().map((b) => b.id));
     return props.context.filter((id) => !known.has(id));
@@ -91,14 +80,14 @@ export function ContextSection(props: {
       </p>
 
       <Show
-        when={!tree.loading}
+        when={projectStore.state.snapshot}
         fallback={<p class="text-[11px] text-gray-600 italic">Loading the knowledge tree…</p>}
       >
         <Show
           when={branches().length > 0}
           fallback={
             <p class="text-[11px] text-gray-600 italic">
-              This project has no knowledge tree yet (<code class="font-mono">context/_index.yaml</code>),
+              This project has no knowledge tree yet (no doc carries a <code class="font-mono">node</code> id),
               so there is nothing to slice.
             </p>
           }

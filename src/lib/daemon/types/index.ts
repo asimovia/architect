@@ -7,3 +7,4 @@ export type * from './chat';
 export type * from './team';
 export type * from './runs';
 export type * from './roadmap';
+export type * from './project';

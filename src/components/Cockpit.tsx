@@ -114,7 +114,7 @@ export default function Cockpit(props: {
           across every top-bar zone. Only the two middle columns
           (modules tree + roadmap/tasks/context/diagrams content) get
           swapped for a top-tab zone view. The user's mental model:
-          protocols and other registries are *added through chat* and
+          workflows and other registries are *added through chat* and
           *scoped to the current project*, so neither the project
           switcher nor the chat can disappear when navigating to those
           tabs. */}
@@ -122,8 +122,8 @@ export default function Cockpit(props: {
         <ProjectsRail />
         <main class="flex-1 min-h-0 relative">
           {/* FC-2 — NO inline "couldn't load the roadmap" banner. With one
-              central daemon, a /state failure is a CONNECTION problem, not a
-              roadmap problem: the self-heal path (server.ts doRefresh →
+              central daemon, a project-read failure is a CONNECTION problem, not a
+              roadmap problem: the self-heal path (projectStore doRefresh →
               markActiveDisconnected after repeated failures, + the WS-fatal
               path) drops the centre zone into the OfflinePanel, which
               auto-reconnects and reloads the roadmap on its own. A transient

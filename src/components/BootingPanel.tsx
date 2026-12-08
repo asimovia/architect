@@ -5,9 +5,11 @@
  * 2026-06-19 operator rewrite: drop the verbose checklist ("Inicializando
  * / Snapshot del roadmap / Historial…") for a SHORT spinner on a BLACK
  * surface (the same near-black as the dashboard panels, never the bluish
- * --bg-canvas gap colour). If it stalls (or /state errors), surface two
+ * --bg-canvas gap colour). If it stalls (or the project read errors), surface two
  * actions — retry, or hand off to OfflinePanel (the existing screen with
- * "start it myself" / "hand it to Claude Code").
+ * "start it myself" / "hand it to Claude Code"). A project the daemon
+ * cannot serve yet (not migrated, tool not pinned) shows the daemon's own
+ * reason and fix instead — retrying will not help there.
  *
  * ProjectsRail lives OUTSIDE this panel — the operator can switch projects
  * at any moment.
@@ -16,7 +18,7 @@
 import type { JSX } from 'solid-js';
 import { Show, createSignal, createMemo, onMount, onCleanup } from 'solid-js';
 import { daemonStore } from '~/state/daemon';
-import { serverStore } from '~/state/server';
+import { projectStore } from '~/state/project';
 
 const SLOW_AFTER_MS = 12_000;
 
@@ -36,12 +38,12 @@ export default function BootingPanel(): JSX.Element {
   onCleanup(() => { if (timer) clearTimeout(timer); });
 
   // Something's wrong if the snapshot errored or it's just taking too long.
-  const failed = createMemo(() => slow() || !!serverStore.state.error);
+  const failed = createMemo(() => slow() || !!projectStore.state.error);
 
   const retry = (): void => {
     const c = daemonStore.state.client;
     const id = daemonStore.state.activeId;
-    if (c && id) void serverStore.refreshNow(c, id);
+    if (c && id) void projectStore.refreshNow(c, id);
     setSlow(false);
     arm();
   };
@@ -56,7 +58,7 @@ export default function BootingPanel(): JSX.Element {
       port: h?.port ?? 0,
       cluster_id: h?.cluster_id ?? null,
       cluster_name: h?.cluster_name ?? null,
-      display: h?.cluster_name ?? h?.identity ?? 'el proyecto',
+      display: h?.cluster_name ?? h?.identity ?? 'the project',
       reason: 'unknown',
     });
   };
@@ -70,10 +72,21 @@ export default function BootingPanel(): JSX.Element {
         when={!failed()}
         fallback={
           <div class="flex flex-col items-center gap-4 text-center max-w-sm">
-            <p class="text-sm text-gray-300">
-              Taking longer than usual to load{' '}
-              <span class="font-mono text-emerald-200">{cluster()}</span>.
-            </p>
+            <Show
+              when={projectStore.state.fix}
+              fallback={
+                <p class="text-sm text-gray-300">
+                  Taking longer than usual to load{' '}
+                  <span class="font-mono text-emerald-200">{cluster()}</span>.
+                </p>
+              }
+            >
+              <p class="text-sm text-gray-300">
+                <span class="font-mono text-emerald-200">{cluster()}</span> can't be opened yet:{' '}
+                {projectStore.state.error}
+              </p>
+              <pre class="text-[11px] font-mono text-gray-300 bg-gray-950/70 border border-gray-800/70 rounded-md px-3 py-2 whitespace-pre-wrap text-left max-w-full">{projectStore.state.fix}</pre>
+            </Show>
             <div class="flex items-center gap-2">
               <button
                 type="button"

@@ -1,78 +1,76 @@
 /**
- * doc-index.ts — V86i.
+ * doc-index.ts — which docs and diagrams belong to which scope.
  *
- * Indexes the `snapshot.docs.tree` payload so ModulesTree can light up
- * each module row with three independent visual indicators:
- *
- *   - tasks    (already in the per-module aggregate, shown as a count)
- *   - context  (does this scope have a README-style doc?)
- *   - diagrams (does that doc declare any mermaid blocks?)
- *
- * Also surfaces the project-level doc categories (architecture,
- * security, deploy, conventions, …) so the tree can render them as
- * top-level "project" items alongside the modules. Clicking one of
- * those navigates the Context + Diagrams panels to that doc.
+ * Diagrams are mermaid sources kept as project records under the doc they
+ * illustrate: `docs/<category>/<slug>/diagrams/<name>.mmd`. A module's
+ * context doc is `docs/modules/<moduleId>`.
  *
  * The scope ID format the rest of the cockpit uses:
- *   - `null`                      → "All projects"
- *   - `<moduleId>`                → an entry from snapshot.modules
- *   - `doc:<category>/<slug>`     → a project-level doc (V86i)
- *
- * Existing callers (`pickDoc` in ContextPanel/DiagramsPanel, the
- * roadmap filter) keep working unchanged for the first two cases;
- * the third is opt-in.
+ *   - `null`                      → the whole project
+ *   - `<moduleId>`                → a module row
+ *   - `doc:<category>/<slug>`     → a project doc that carries diagrams
  */
 
 import { createMemo } from 'solid-js';
-import { serverStore } from '~/state/server';
-
-interface DocRef {
-  category: string;
-  slug: string;
-  title?: string;
-  diagrams?: unknown[];
-}
-interface DocCategory { category?: string; items: DocRef[]; }
+import { allDocs, allRecords } from '~/state/project';
 
 export const PROJECT_DOC_SCOPE_PREFIX = 'doc:';
 
-export const docTree = createMemo<DocCategory[]>(() => {
-  const tree = (serverStore.state.snapshot as { docs?: { tree?: DocCategory[] } } | null)?.docs?.tree;
-  return Array.isArray(tree) ? tree : [];
-});
+export interface DiagramRef {
+  /** Record id of the mermaid source. */
+  id: string;
+  rev: number;
+  /** File stem, unique within its doc. */
+  slug: string;
+  kind: 'sequence' | 'schema' | 'flow' | 'diagram';
+  title: string;
+}
 
-/** All docs flattened with their category attached. */
-export const allDocs = createMemo<Array<DocRef & { category: string }>>(() => {
-  const out: Array<DocRef & { category: string }> = [];
-  for (const cat of docTree()) {
-    const catName = (cat.category as string | undefined) ?? '';
-    for (const item of cat.items ?? []) {
-      out.push({ ...item, category: item.category ?? catName });
-    }
+const DIAGRAM_RE = /^docs\/([^/]+)\/(.+)\/diagrams\/([^/]+)\.mmd$/;
+
+function diagramKind(slug: string): DiagramRef['kind'] {
+  if (/sequence/.test(slug)) return 'sequence';
+  if (/schema|erd|tree/.test(slug)) return 'schema';
+  if (/flow/.test(slug)) return 'flow';
+  return 'diagram';
+}
+
+/** `docs/<category>/<slug>` → its diagrams, in name order. */
+export const diagramsByDoc = createMemo<Map<string, DiagramRef[]>>(() => {
+  const map = new Map<string, DiagramRef[]>();
+  for (const r of allRecords()) {
+    const m = DIAGRAM_RE.exec(r.id);
+    if (!m) continue;
+    const doc = `docs/${m[1]}/${m[2]}`;
+    const slug = m[3]!;
+    const list = map.get(doc) ?? [];
+    list.push({ id: r.id, rev: r.rev, slug, kind: diagramKind(slug), title: slug.replace(/[-_]+/g, ' ') });
+    map.set(doc, list);
   }
-  return out;
+  for (const list of map.values()) list.sort((a, b) => a.slug.localeCompare(b.slug));
+  return map;
 });
 
 /** Module-scoped indicators. */
 export interface ModuleDocFlags { hasContext: boolean; hasDiagrams: boolean; }
 export const moduleDocFlags = createMemo<Map<string, ModuleDocFlags>>(() => {
   const map = new Map<string, ModuleDocFlags>();
+  const diagrams = diagramsByDoc();
   for (const d of allDocs()) {
-    if (d.category !== 'modules') continue;
-    const diagrams = Array.isArray(d.diagrams) ? d.diagrams.length > 0 : false;
-    map.set(d.slug, { hasContext: true, hasDiagrams: diagrams });
+    const m = /^docs\/modules\/([^/]+)$/.exec(d.id);
+    if (!m) continue;
+    map.set(m[1]!, { hasContext: true, hasDiagrams: (diagrams.get(d.id)?.length ?? 0) > 0 });
   }
   return map;
 });
 
-/** Top-level project docs: anything NOT under the `modules` category.
- *  Sorted: architecture first (highest signal), then alphabetical. */
+/** Project docs (outside `docs/modules/`) that carry diagrams —
+ *  selecting one scopes the Diagrams panel to it. */
 export interface ProjectDoc {
   scopeId: string;     // `doc:<category>/<slug>`
   label: string;
   category: string;
   slug: string;
-  hasDiagrams: boolean;
 }
 const CATEGORY_ORDER: Record<string, number> = {
   architecture: 0,
@@ -83,15 +81,19 @@ const CATEGORY_ORDER: Record<string, number> = {
   ops: 5,
 };
 export const projectDocs = createMemo<ProjectDoc[]>(() => {
+  const titles = new Map(allDocs().map((d) => [d.id, d.title] as const));
   const out: ProjectDoc[] = [];
-  for (const d of allDocs()) {
-    if (d.category === 'modules') continue;
+  for (const doc of diagramsByDoc().keys()) {
+    const rest = doc.slice('docs/'.length);
+    const idx = rest.indexOf('/');
+    const category = rest.slice(0, idx);
+    if (category === 'modules') continue;
+    const slug = rest.slice(idx + 1);
     out.push({
-      scopeId: `${PROJECT_DOC_SCOPE_PREFIX}${d.category}/${d.slug}`,
-      label: d.title ?? d.slug,
-      category: d.category,
-      slug: d.slug,
-      hasDiagrams: Array.isArray(d.diagrams) ? d.diagrams.length > 0 : false,
+      scopeId: `${PROJECT_DOC_SCOPE_PREFIX}${category}/${slug}`,
+      label: titles.get(doc) ?? slug,
+      category,
+      slug,
     });
   }
   out.sort((a, b) => {
@@ -104,15 +106,18 @@ export const projectDocs = createMemo<ProjectDoc[]>(() => {
   return out;
 });
 
-/** Resolve a `doc:<cat>/<slug>` scope back to its underlying doc, if any. */
-export function findProjectDoc(scopeId: string | null): { category: string; slug: string } | null {
-  if (!scopeId || !scopeId.startsWith(PROJECT_DOC_SCOPE_PREFIX)) return null;
-  const rest = scopeId.slice(PROJECT_DOC_SCOPE_PREFIX.length);
-  const idx = rest.indexOf('/');
-  if (idx < 0) return null;
-  return { category: rest.slice(0, idx), slug: rest.slice(idx + 1) };
-}
-
-export function isProjectDocScope(scopeId: string | null): boolean {
-  return !!scopeId && scopeId.startsWith(PROJECT_DOC_SCOPE_PREFIX);
+/** The diagrams for a scope. The whole-project scope shows the
+ *  architecture diagrams (cluster layout first). */
+export function diagramsForScope(scope: string | null): DiagramRef[] {
+  const byDoc = diagramsByDoc();
+  if (!scope) {
+    const arch = [...byDoc.entries()]
+      .filter(([doc]) => doc.startsWith('docs/architecture/'))
+      .sort(([a], [b]) => Number(b.endsWith('/cluster-layout')) - Number(a.endsWith('/cluster-layout')));
+    return arch[0]?.[1] ?? [...byDoc.values()][0] ?? [];
+  }
+  if (scope.startsWith(PROJECT_DOC_SCOPE_PREFIX)) {
+    return byDoc.get(`docs/${scope.slice(PROJECT_DOC_SCOPE_PREFIX.length)}`) ?? [];
+  }
+  return byDoc.get(`docs/modules/${scope}`) ?? [];
 }

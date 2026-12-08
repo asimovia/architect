@@ -23,7 +23,7 @@ export interface EngineDraft {
   effort: string;
 }
 
-/** What the roster knows about a member (subset of TeamMember frontmatter). */
+/** What the roster knows about a member (the engine columns of its record). */
 export interface EngineSaved {
   client?: string | null;
   provider?: string | null;

@@ -1,5 +1,5 @@
 import { createMemo, For, Show } from 'solid-js';
-import { allModules, allTasks } from '~/state/server';
+import { allModules, allTasks } from '~/state/project';
 import { uiStore } from '~/state/ui';
 import { viewStore } from '~/state/view';
 import ModuleNode from './ModuleNode';
@@ -68,14 +68,13 @@ export default function ModulesTree(props: { selected: string | null; onSelect: 
         </For>
         <Show when={allModules().length === 0}>
           <p class="text-xs text-gray-600 px-2 mt-3 leading-relaxed">
-            No modules declared in <span class="font-mono">cluster.yaml</span>. Add a <span class="font-mono">modules:</span> block and reload.
+            No modules in this project yet. Add one with <span class="font-mono">meshkore.py new modules id=&lt;id&gt;</span>.
           </p>
         </Show>
 
-        {/* V86i — project-level docs section. Renders below the modules
-            tree. These are docs that live at the project root (architecture,
-            security, deploy, conventions, …) and don't belong to a single
-            module. Selecting one re-scopes Context + Diagrams panels via
+        {/* V86i — project-level docs that carry diagrams (architecture,
+            security, deploy, …) and don't belong to a single module.
+            Selecting one re-scopes the Diagrams panel via
             `doc:<category>/<slug>`. */}
         <Show when={projectDocs().length > 0}>
           <div class="mt-4 pt-3 border-t border-gray-800/60">
@@ -96,11 +95,9 @@ export default function ModulesTree(props: { selected: string | null; onSelect: 
                     title="Has context — open in CONTEXT tab"
                     aria-label="has context doc" />
                   <span class="truncate flex-1" title={`${d.category}/${d.slug}`}>{d.label}</span>
-                  <Show when={d.hasDiagrams}>
-                    <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 bg-orange-400"
-                      title="Diagram(s) declared — open in DIAGRAMS tab"
-                      aria-label="has diagram(s)" />
-                  </Show>
+                  <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 bg-orange-400"
+                    title="Has diagrams — open in DIAGRAMS tab"
+                    aria-label="has diagram(s)" />
                   <span class="font-mono text-[9px] text-gray-600 uppercase tracking-wider">{d.category}</span>
                 </button>
               )}

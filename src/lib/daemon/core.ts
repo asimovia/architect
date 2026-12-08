@@ -10,11 +10,8 @@
  *   - the FC-2 401 self-heal (re-acquire the local token, retry ONCE)
  *   - the V94 daemon-version header fan-out
  *
- * Two public shapes sit on top of that pipeline: `request<T>()` (JSON)
- * and `requestText()` (raw text). Before AX16 the three raw-text reads
- * hand-rolled their own `fetch` and therefore silently opted out of all
- * four bullets above — that class of bug is what `send()` exists to
- * make impossible.
+ * `request<T>()` (JSON) sits on top of that pipeline; `send()` is the
+ * only `fetch` so no call can opt out of the four bullets above.
  *
  * ─── The sanctioned client→store back-channel ──────────────────────────
  *
@@ -33,7 +30,7 @@
 
 import type { TransportConfig } from '../transport';
 import { log } from '../log';
-import type { Result, TextResult } from './result';
+import type { Result } from './result';
 
 /** V108 — hard bound on EVERY request; a stalled TLS handshake or a
  *  saturated per-host pool used to hang the boot scan forever. */
@@ -79,36 +76,6 @@ export function setReauthHandler(fn: ReauthHandler | null): void {
   reauthHandler = fn;
 }
 
-/** V107.26 — Map a cluster-relative `.meshkore/<area>/...` path into
- *  the static-file route the daemon actually exposes. See readMarkdownFile
- *  for context. Returns the input untouched if no rule matches (caller
- *  hits the daemon's default 404 for unknown routes, same as before).
- *  Exported for tests / other call sites that need the same translation. */
-export function rewriteMeshkoreStaticPath(rel: string): string {
-  // Tolerate both `.meshkore/x/y` and bare `x/y` (some path fields
-  // arrive without the `.meshkore/` prefix). Match on the area name.
-  const stripped = rel.replace(/^\.meshkore\//, '');
-  // `.meshkore/roadmap/...` → `/tasks/...` (the daemon's route is
-  // historically named after tasks even though it serves the whole
-  // roadmap subtree, including `initiatives/`, `log/`, etc.).
-  if (stripped.startsWith('roadmap/')) return 'tasks/' + stripped.slice('roadmap/'.length);
-  // The other two areas keep their name.
-  if (stripped.startsWith('docs/')) return stripped;
-  if (stripped.startsWith('modules/')) return stripped;
-  // `.meshkore/log/<file>` is served by a dedicated /log/<file> route
-  // (daemon.py: see `if p == "/log"` / `if p.startswith("/log/")`).
-  if (stripped.startsWith('log/')) return stripped;
-  // Unknown area — leave as-is so the 404 surfaces in the original
-  // route shape; helps diagnosis vs silently rewriting to something
-  // the daemon also doesn't serve.
-  return rel;
-}
-
-/** Percent-encode each segment of a relative path, keeping the slashes. */
-export function encodePathSegments(rel: string): string {
-  return rel.split('/').map(encodeURIComponent).join('/');
-}
-
 /** `send()` either produced a Response or never reached the daemon. */
 type SendOutcome = { res: Response } | { netError: string };
 
@@ -117,8 +84,7 @@ export class DaemonCore {
 
   /**
    * The single fetch chokepoint: headers, timeout, 401 self-heal, version
-   * fan-out. Returns the raw Response so both the JSON and the text
-   * decoder can sit on top of identical wire behaviour.
+   * fan-out. Returns the raw Response for the decoder on top.
    */
   private async send(
     method: HttpMethod,
@@ -135,7 +101,7 @@ export class DaemonCore {
     // `requireAuth: false` does not merely permit an anonymous call — it
     // SUPPRESSES the Authorization header even with a token in hand, and
     // disables the 401 self-heal below. Only pass it for genuinely public
-    // routes (/health, /storage/usage, GET /team).
+    // routes (/health, /storage/usage).
     if (requireAuth && this.transport.token) {
       headers['authorization'] = `Bearer ${this.transport.token}`;
     }
@@ -205,26 +171,5 @@ export class DaemonCore {
       return { ok: false, status: res.status, body: text, error: 'invalid JSON' };
     }
     return { ok: true, data, status: res.status, daemonVersion };
-  }
-
-  /**
-   * AX16 — raw-text GET on the same pipeline as `request()`. An empty
-   * 2xx body is a legitimate result (`{ ok: true, body: '' }`), and a
-   * 404 is "the file isn't there", which every caller renders as absent
-   * rather than as a failure — hence no warn on 404 specifically.
-   */
-  protected async requestText(path: string, signal?: AbortSignal): Promise<TextResult> {
-    const out = await this.send('GET', path, undefined, signal, true, false);
-    if ('netError' in out) return { ok: false, status: 0, error: out.netError };
-    const { res } = out;
-    if (!res.ok) {
-      if (res.status !== 404) log.warn('daemon text non-2xx', path, res.status);
-      return { ok: false, status: res.status };
-    }
-    try {
-      return { ok: true, body: await res.text() };
-    } catch (e) {
-      return { ok: false, status: 0, error: e instanceof Error ? e.message : String(e) };
-    }
   }
 }

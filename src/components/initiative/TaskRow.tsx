@@ -22,11 +22,11 @@
  */
 
 import { Show, createSignal } from 'solid-js';
-import type { ServerTask } from '~/state/server';
-import { activeTaskIds } from '~/state/server';
+import { activeTaskIds, type TaskRow as Task } from '~/state/project';
 import { displayTaskId } from '~/lib/task-id';
-import { useMarkdownFile } from '~/lib/use-markdown-file';
-import { extractDescription, extractResolution } from '~/lib/task-md';
+import { useRecord } from '~/lib/use-record';
+import { extractDescription, taskResolution } from '~/lib/task-md';
+import { smartTs } from '~/lib/format-time';
 import { CollapsibleText } from '~/components/ui/CollapsibleText';
 import { isTaskOpen, toggleTaskOpen } from '~/components/initiative/task-expand-state';
 import { TaskDetail } from '~/components/initiative/TaskDetail';
@@ -34,31 +34,22 @@ import { TaskDetail } from '~/components/initiative/TaskDetail';
 type TaskVState = 'done' | 'working' | 'active' | 'blocked' | 'pending' | 'cancelled';
 type SummaryView = 'des' | 'res';
 
-function taskVState(task: ServerTask, live: boolean): TaskVState {
+function taskVState(task: Task, live: boolean): TaskVState {
   if (live) return 'working';
-  const s = (task.status || '').toLowerCase();
-  if (s === 'done') return 'done';
-  // RSV1 — closed on purpose, never carried out. Distinct from `done` (which
-  // is an achievement) and from `pending` (which is outstanding work). The
-  // daemon only started publishing it in py-1.35.3; before that it arrived
-  // normalised to `backlog` and read as work still to do.
-  if (s === 'cancelled') return 'cancelled';
-  if (s === 'blocked') return 'blocked';
-  if (s === 'active' || s === 'in_progress' || s === 'in-progress') return 'active';
-  return 'pending'; // next, planned, backlog, draft, pending_operator, …
+  switch (task.status) {
+    case 'done': return 'done';
+    // RSV1 — closed on purpose, never carried out. Distinct from `done`
+    // (an achievement) and from `pending` (outstanding work).
+    case 'cancelled': return 'cancelled';
+    case 'blocked': return 'blocked';
+    case 'active': return 'active';
+    default: return 'pending'; // backlog, next
+  }
 }
 
-/** The task's module badges. Usually one (a task owns a single module,
- *  Standard §4), but the runner can fan several workers across modules. */
-function taskModules(task: ServerTask): string[] {
-  const raw = task as unknown as Record<string, unknown>;
-  const arr = Array.isArray(raw.modules) ? (raw.modules as unknown[]) : null;
-  if (arr) {
-    return arr
-      .map((m) => (typeof m === 'string' ? m : (m as { id?: string })?.id))
-      .filter((x): x is string => typeof x === 'string' && x.length > 0);
-  }
-  const single = (task.module || task.category || '').trim();
+/** The task's module badge — a task owns a single module (Standard §4). */
+function taskModules(task: Task): string[] {
+  const single = (task.module ?? '').trim();
   return single ? [single] : [];
 }
 
@@ -71,19 +62,22 @@ const TASK_STATE_TITLE: Record<TaskVState, string> = {
   cancelled: 'Cancelled — closed without being carried out; not counted in progress',
 };
 
-export function TaskRow(props: { task: ServerTask; archived?: boolean }) {
+export function TaskRow(props: { task: Task; archived?: boolean }) {
   const live = (): boolean => activeTaskIds().has(props.task.id);
   const vstate = (): TaskVState => taskVState(props.task, live());
   const mods = (): string[] => taskModules(props.task);
   const stateTitle = (): string => TASK_STATE_TITLE[vstate()];
 
-  // Body fetch lives at row level (RTR2) so both the always-visible
+  // The record read lives at row level (RTR2) so both the always-visible
   // summary line and the deep-expanded TaskDetail share one read.
-  const file = useMarkdownFile(() => props.task.path ?? null);
+  const file = useRecord(() => ({ id: props.task.id, rev: props.task.rev }));
   const description = (): string => extractDescription(file.body());
-  const resolution = (): string => extractResolution(file.body());
+  const resolution = (): string => taskResolution(file.record());
   const hasRes = (): boolean => resolution().length > 0;
   const hasDes = (): boolean => description().length > 0;
+  // Who closed it and when — `extra` fields, shown without expanding.
+  const completedAt = (): string => smartTs(String(props.task.extra?.completed_at ?? '') || null);
+  const resolvedBy = (): string => String(props.task.extra?.resolved_by ?? '');
 
   // Default view: tasks WITH a resolution show RES; everything else DES.
   // The operator can flip it manually per task.
@@ -92,20 +86,18 @@ export function TaskRow(props: { task: ServerTask; archived?: boolean }) {
   const summaryText = (): string => (view() === 'res' ? resolution() : description());
 
   // Colour the RES (result) line by OUTCOME so the operator scanning a running
-  // queue tells success from failure from needs-input at a glance:
-  //   done → ok (blue)   blocked → err (red)   pending-operator → wait (amber)
+  // queue tells success from failure at a glance:
+  //   done → ok (blue)   blocked → err (red)
   // DES (the brief) stays neutral. Empty for non-res views.
   const resOutcomeClass = (): string => {
     if (view() !== 'res') return '';
-    const st = (props.task.status || '').toLowerCase();
     if (vstate() === 'done') return ' rt-task-summary-ok';
     if (vstate() === 'blocked') return ' rt-task-summary-err';
-    if (st === 'pending_operator' || st === 'pending-operator') return ' rt-task-summary-wait';
     return '';
   };
 
   // Toggle the deep inline detail from the TITLE only (operator 2026-06-19) —
-  // open state is module-level so it survives the 2s /state poll.
+  // open state is module-level so it survives every snapshot refresh.
   const open = (): boolean => isTaskOpen(props.task.id);
   const toggle = (e: MouseEvent): void => {
     e.stopPropagation();
@@ -114,8 +106,9 @@ export function TaskRow(props: { task: ServerTask; archived?: boolean }) {
 
   const modsLabel = (): string => {
     const m = mods();
-    if (m.length === 0) return props.task.title;
-    return `${props.task.title} · ${m.length === 1 ? 'module' : 'modules'}: ${m.join(', ')}`;
+    const title = props.task.title ?? props.task.id;
+    if (m.length === 0) return title;
+    return `${title} · ${m.length === 1 ? 'module' : 'modules'}: ${m.join(', ')}`;
   };
 
   const onPickView = (v: SummaryView, e: MouseEvent): void => {
@@ -182,6 +175,11 @@ export function TaskRow(props: { task: ServerTask; archived?: boolean }) {
           >
             {props.task.title}
           </span>
+          <Show when={completedAt() || resolvedBy()}>
+            <span class="rt-arch-stamp" title={[resolvedBy() && `resolved by ${resolvedBy()}`, completedAt() && `completed ${completedAt()}`].filter(Boolean).join(' · ')}>
+              {[resolvedBy(), completedAt()].filter(Boolean).join(' · ')}
+            </span>
+          </Show>
 
           {/* RTR2 — DES/RES selector took the modules slot. Modules moved
            *  into the title's tooltip (zero pixel cost). RES is disabled
@@ -224,7 +222,7 @@ export function TaskRow(props: { task: ServerTask; archived?: boolean }) {
       </div>
 
       <Show when={open()}>
-        <TaskDetail task={props.task} archived={props.archived} body={file.body()} />
+        <TaskDetail task={props.task} archived={props.archived} record={file.record()} />
       </Show>
     </li>
   );

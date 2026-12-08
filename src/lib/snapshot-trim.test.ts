@@ -25,15 +25,11 @@ import {
 const serverSnapshot = {
   cluster: { id: 'meshkore-main', name: 'MeshKore' },
   generated_at: '2026-08-27T10:00:00Z',
-  docs: { tree: 'x'.repeat(5000) },
-  modules: [
-    { id: 'architect', name: 'Architect', tasks: [{ id: 'AX7', title: 'Boot', body: 'y'.repeat(4000) }] },
-  ],
-  roadmap: {
-    tasks: [{ id: 'AX7', title: 'Boot', status: 'doing', body: 'z'.repeat(9000) }],
-    stats: { done: 6 },
-  },
-  initiatives: [{ id: 'cockpit-excellence', title: 'Cockpit', body: 'w'.repeat(9000) }],
+  modules: [{ id: 'architect', rev: 1, title: 'Architect', body: 'y'.repeat(4000) }],
+  tasks: [{ id: 'AX7', rev: 3, title: 'Boot', status: 'active', body: 'z'.repeat(9000) }],
+  initiatives: [{ id: 'cockpit-excellence', rev: 2, title: 'Cockpit', body: 'w'.repeat(9000) }],
+  docs: [{ id: 'context/overview.md', rev: 1, node: 'overview', body: 'x'.repeat(5000) }],
+  records: [{ id: 'public/links.yaml', rev: 1, kind: 'public' }],
 };
 
 const chatSnapshot = {
@@ -58,20 +54,20 @@ test('no markdown body survives the trim', () => {
   const json = JSON.stringify(trimmed);
   assert.ok(!json.includes('zzz'), 'task body leaked into the cache');
   assert.ok(!json.includes('www'), 'initiative body leaked into the cache');
-  assert.ok(!json.includes('yyy'), 'module task body leaked into the cache');
-  // `docs` is a whole tree the knowledge zone refetches anyway.
-  assert.equal('docs' in trimmed, false);
+  assert.ok(!json.includes('yyy'), 'module body leaked into the cache');
+  assert.ok(!json.includes('xxx'), 'doc body leaked into the cache');
 });
 
 test('the trim keeps everything a roadmap row renders from', () => {
   const trimmed = trimServerSnapshot(serverSnapshot) as {
-    roadmap: { tasks: Array<Record<string, unknown>>; stats: unknown };
+    tasks: Array<Record<string, unknown>>;
     initiatives: Array<Record<string, unknown>>;
+    records: Array<Record<string, unknown>>;
     cluster: unknown;
   };
-  assert.deepEqual(trimmed.roadmap.tasks[0], { id: 'AX7', title: 'Boot', status: 'doing' });
-  assert.deepEqual(trimmed.roadmap.stats, { done: 6 });
+  assert.deepEqual(trimmed.tasks[0], { id: 'AX7', rev: 3, title: 'Boot', status: 'active' });
   assert.equal(trimmed.initiatives[0]?.id, 'cockpit-excellence');
+  assert.deepEqual(trimmed.records[0], { id: 'public/links.yaml', rev: 1, kind: 'public' });
   assert.deepEqual(trimmed.cluster, { id: 'meshkore-main', name: 'MeshKore' });
 });
 
@@ -96,14 +92,17 @@ test('a payload within budget is cached at stage 0', () => {
 test('over budget degrades instead of caching nothing', () => {
   const fat = {
     ...serverSnapshot,
-    modules: [{ id: 'big', tasks: [{ id: 'T1', title: 'x'.repeat(4000) }] }],
+    docs: [{ id: 'context/big.md', rev: 1, title: 'x'.repeat(4000) }],
   };
-  // A budget that fits the chat + roadmap but not the module tree.
+  // A budget that fits the chat + roadmap but not the knowledge tree.
   const packed = packSnapshot(fat, chatSnapshot, 1, 2500);
   assert.ok(packed, 'should have degraded rather than given up');
   assert.ok(packed.json.length <= 2500);
   assert.ok(packed.envelope.stage > 0);
   assert.ok(packed.envelope.chat, 'chat is the last thing to be dropped');
+  const server = packed.envelope.server as { tasks: unknown[]; docs: unknown[] };
+  assert.equal(server.tasks.length, 1, 'the roadmap survived');
+  assert.deepEqual(server.docs, [], 'secondary tables are emptied, not removed');
 });
 
 test('a long conv history is capped before the roadmap is sacrificed', () => {
@@ -146,7 +145,7 @@ test('only a same-version envelope is trusted on read', () => {
   assert.ok(packed);
   assert.equal(isCachedSnapshot(JSON.parse(packed.json)), true);
   assert.equal(isCachedSnapshot({ ...packed.envelope, v: 99 }), false);
-  assert.equal(isCachedSnapshot({ v: 1, server: null, chat: null }), false); // no saved_at
+  assert.equal(isCachedSnapshot({ v: 3, server: null, chat: null }), false); // no saved_at
   assert.equal(isCachedSnapshot(null), false);
   assert.equal(isCachedSnapshot('{}'), false);
 });

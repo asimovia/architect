@@ -1,158 +1,79 @@
 /**
- * DiaryPanel — V86j.
+ * DiaryPanel — the project diary, newest day first.
  *
- * Reverse-chronological viewer over `.meshkore/log/<YYYY-MM-DD>.md`.
- * Boots by hitting `GET /log` (py-1.9.0, `files.log` feature) to get
- * the descending date index, then lazy-loads each day's body the
- * first time it scrolls into view. Pages are kept once loaded so
- * scroll-up doesn't re-fetch.
+ * `diary` lists the days on record (with sizes); `diary <day>` reads one
+ * day's text. The list is re-read whenever the project snapshot refreshes
+ * (the change feed fires on every write, diary entries included). The
+ * newest days open expanded so the diary reads as a feed; older ones are
+ * titles until opened. A day's text is read once per `updated` stamp.
  *
- * Why this design instead of "load everything":
- *   - 10-30 KB markdown per day adds up over months. Lazy paging
- *     keeps the initial paint cheap.
- *   - The cockpit re-renders this panel on every project hot-swap;
- *     keeping state in a `createStore` lets the previous fetches
- *     survive the swap.
- *
- * Operator UX:
- *   - Newest day always at the top. Each day is a collapsible card
- *     that defaults to expanded for the first 3 days (so the diary
- *     reads as a feed) and collapsed below that (so you scroll
- *     titles, expand the day you want).
- *   - The whole list scrolls; an IntersectionObserver at the bottom
- *     triggers the next batch of body fetches as you approach the end.
- *   - If the daemon doesn't expose `files.log` yet (older py-1.8.x),
- *     a banner tells the operator to upgrade and points at the
- *     command the cockpit already knows how to run.
+ * Per-project: the list, the open set and the text cache are keyed on the
+ * active project and reset on switch, so days never cross projects.
  */
 
-import { For, Show, createEffect, createMemo, createResource, createSignal, onCleanup, onMount } from 'solid-js';
-import { createStore } from 'solid-js/store';
+import { For, Show, createEffect, createResource, createSignal } from 'solid-js';
 import { daemonStore } from '~/state/daemon';
-import { Markdown } from '~/components/ui/Markdown';
+import { projectStore } from '~/state/project';
 import { uiStore } from '~/state/ui';
-import type { LogEntry } from '~/lib/daemon-client';
+import { Markdown } from '~/components/ui/Markdown';
+import type { DiaryDay } from '~/lib/daemon-client';
 
-const DEFAULT_EXPANDED = 3;     // expand this many newest days by default
-const BATCH_SIZE = 5;            // load this many bodies per IO trigger
+const DEFAULT_EXPANDED = 3;
 
-interface BodyState { loading: boolean; body: string | null; error: string | null; html: string | null; }
+function kb(chars: number): string {
+  return chars >= 1024 ? `${(chars / 1024).toFixed(1)} KB` : `${chars} B`;
+}
 
 export default function DiaryPanel() {
-  const supported = createMemo(() => {
-    const features = daemonStore.state.health?.features ?? [];
-    return features.includes('files.log');
-  });
+  const [open, setOpen] = createSignal<Set<string>>(new Set());
+  let seededFor: string | null = null;
 
-  const [index] = createResource(
-    () => daemonStore.state.client,
-    async (client) => {
-      const r = await client.logList();
-      if (!r.ok) {
-        throw new Error(r.error ?? `HTTP ${r.status}: ${r.body.slice(0, 200)}`);
-      }
-      return r.data;
+  const [listing] = createResource(
+    () => {
+      const project = daemonStore.state.activeId;
+      return project ? { project, tick: projectStore.state.lastRefresh } : null;
+    },
+    async (input): Promise<{ project: string; days: DiaryDay[] }> => {
+      const client = daemonStore.state.client;
+      if (!client || daemonStore.state.activeId !== input.project) return { project: input.project, days: [] };
+      const r = await client.projectDiary();
+      if (!r.ok) throw new Error(r.error);
+      return { project: input.project, days: [...r.data.results].sort((a, b) => b.day.localeCompare(a.day)) };
+    },
+  );
+  // Only the active project's listing is ever shown.
+  const days = Object.assign(
+    (): DiaryDay[] | undefined => {
+      const l = listing.error ? undefined : listing();
+      return l && l.project === daemonStore.state.activeId ? l.days : undefined;
+    },
+    {
+      get error() { return listing.error as unknown; },
+      get loading() { return listing.loading; },
     },
   );
 
-  const entries = createMemo<LogEntry[]>(() => index()?.entries ?? []);
-
-  // body cache keyed by entry.name. Survives the panel mount/unmount
-  // cycle of the zone switcher (uiStore re-renders Cockpit children
-  // when activeZone flips back to architect and back to diary).
-  const [bodies, setBodies] = createStore<Record<string, BodyState>>({});
-  const [expanded, setExpanded] = createSignal<Set<string>>(new Set());
-  const [batchHead, setBatchHead] = createSignal(BATCH_SIZE);
-
-  // V107.2 — On project swap, the daily-log entries collide by name
-  // across clusters (every cluster has its own `.meshkore/log/<date>.md`
-  // with different content). Reset the body cache + expanded set +
-  // batchHead so the new cluster's diary can't accidentally render
-  // the previous cluster's body.
+  // A switch resets the open set; the first list of a project opens the
+  // newest days.
   createEffect(() => {
-    void daemonStore.state.client; // track for reactivity
-    setBodies({});
-    setExpanded(new Set<string>());
-    setBatchHead(BATCH_SIZE);
+    const project = daemonStore.state.activeId;
+    const list = days();
+    if (project !== seededFor) {
+      setOpen(new Set<string>());
+      if (!list) return;
+      seededFor = project;
+      setOpen(new Set(list.slice(0, DEFAULT_EXPANDED).map((d) => d.day)));
+    }
   });
 
-  // Auto-expand the first N entries when the index lands.
-  const seedExpansion = (list: LogEntry[]): void => {
-    if (expanded().size > 0) return;
-    const init = new Set<string>();
-    for (const e of list.slice(0, DEFAULT_EXPANDED)) init.add(e.name);
-    setExpanded(init);
+  const toggle = (day: string): void => {
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(day)) next.delete(day);
+      else next.add(day);
+      return next;
+    });
   };
-
-  const toggle = (name: string): void => {
-    const next = new Set(expanded());
-    if (next.has(name)) next.delete(name);
-    else next.add(name);
-    setExpanded(next);
-  };
-
-  const loadBody = async (name: string): Promise<void> => {
-    if (bodies[name]?.body !== undefined && bodies[name]?.body !== null) return;
-    if (bodies[name]?.loading) return;
-    setBodies(name, { loading: true, body: null, error: null, html: null });
-    const client = daemonStore.state.client;
-    if (!client) {
-      setBodies(name, { loading: false, body: null, error: 'no daemon', html: null });
-      return;
-    }
-    const r = await client.logFile(name);
-    if (!r.ok) {
-      setBodies(name, {
-        loading: false,
-        body: null,
-        error: r.error ?? `HTTP ${r.status}`,
-        html: null,
-      });
-      return;
-    }
-    // QX6 — we no longer pre-render the whole day to one HTML blob; the
-    // diary parses each day into `## HH:MM · …` headlines and renders a
-    // section's markdown lazily only when the operator expands it.
-    setBodies(name, { loading: false, body: r.body, error: null, html: null });
-  };
-
-  // Whenever the index lands or batchHead grows, pre-fetch the bodies
-  // for visible entries so expand/scroll is instant. We don't render
-  // past `batchHead` until the sentinel scrolls into view.
-  const ensureBatch = (): void => {
-    const list = entries();
-    seedExpansion(list);
-    const head = Math.min(batchHead(), list.length);
-    for (let i = 0; i < head; i += 1) {
-      void loadBody(list[i]!.name);
-    }
-  };
-
-  // Watch entries() reactively to kick off the initial batch fetch.
-  createMemo(() => {
-    if (entries().length === 0) return;
-    ensureBatch();
-  });
-
-  // Infinite-scroll sentinel
-  let sentinel: HTMLDivElement | undefined;
-  let observer: IntersectionObserver | undefined;
-  onMount(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
-    observer = new IntersectionObserver((records) => {
-      for (const rec of records) {
-        if (rec.isIntersecting) {
-          setBatchHead((h) => Math.min(h + BATCH_SIZE, entries().length));
-          ensureBatch();
-          break;
-        }
-      }
-    }, { rootMargin: '200px' });
-    if (sentinel) observer.observe(sentinel);
-  });
-  onCleanup(() => { observer?.disconnect(); });
-
-  const visible = createMemo<LogEntry[]>(() => entries().slice(0, batchHead()));
 
   return (
     <div class="flex-1 min-h-0 flex flex-col">
@@ -165,14 +86,12 @@ export default function DiaryPanel() {
         </div>
         <div>
           <h1 class="text-base font-semibold text-gray-100">Diary</h1>
-          <p class="text-xs text-gray-500">
-            What got done, newest first — headlines you can skim, detail on tap
-          </p>
+          <p class="text-xs text-gray-500">What got done, day by day</p>
         </div>
         <div class="ml-auto flex items-center gap-2">
-          <Show when={entries().length > 0}>
+          <Show when={(days() ?? []).length > 0}>
             <span class="text-[10px] font-mono uppercase tracking-wider text-gray-500">
-              {entries().length} day{entries().length === 1 ? '' : 's'}
+              {(days() ?? []).length} day{(days() ?? []).length === 1 ? '' : 's'}
             </span>
           </Show>
           <button
@@ -186,207 +105,70 @@ export default function DiaryPanel() {
       </header>
 
       <div class="flex-1 min-h-0 overflow-y-auto px-6 py-6">
-        <Show when={supported()} fallback={<UnsupportedNotice />}>
-          <Show when={index.error}>
-            <ErrorNotice error={String(index.error)} />
-          </Show>
-          <Show when={index.loading && entries().length === 0}>
-            <p class="text-sm text-gray-500">Loading the diary index…</p>
-          </Show>
-          <Show when={!index.loading && entries().length === 0 && !index.error}>
-            <EmptyNotice />
-          </Show>
-
-          <ul class="space-y-4 max-w-3xl mx-auto">
-            <For each={visible()}>
-              {(entry) => (
-                <DayCard
-                  entry={entry}
-                  expanded={expanded().has(entry.name)}
-                  state={bodies[entry.name] ?? { loading: false, body: null, error: null, html: null }}
-                  onToggle={() => toggle(entry.name)}
-                  onRequestLoad={() => void loadBody(entry.name)}
-                />
-              )}
-            </For>
-          </ul>
-
-          <Show when={batchHead() < entries().length}>
-            <div ref={(el) => (sentinel = el)} class="text-center text-[11px] text-gray-600 py-6 font-mono uppercase tracking-wider">
-              loading more days…
+        <div class="max-w-3xl mx-auto space-y-3">
+          <Show when={days.error}>
+            <div class="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+              <p class="font-semibold mb-1">Couldn't read the diary.</p>
+              <p class="text-red-300/80 font-mono text-[12px]">{String(days.error instanceof Error ? days.error.message : days.error)}</p>
             </div>
           </Show>
-          <Show when={batchHead() >= entries().length && entries().length > BATCH_SIZE}>
-            <div class="text-center text-[11px] text-gray-700 py-6 font-mono uppercase tracking-wider">
-              end of the log · {entries().length} day{entries().length === 1 ? '' : 's'} loaded
-            </div>
+          <Show when={days.loading && !days()}>
+            <p class="text-sm text-gray-500">Loading the diary…</p>
           </Show>
-        </Show>
+          <Show when={!days.loading && !days.error && (days() ?? []).length === 0}>
+            <p class="text-sm text-gray-500">
+              No diary entries yet. Agents add them with{' '}
+              <code class="font-mono text-amber-300/80">meshkore.py log "…"</code>.
+            </p>
+          </Show>
+
+          <For each={days.error ? [] : (days() ?? [])}>
+            {(d) => <DayCard day={d} open={open().has(d.day)} onToggle={() => toggle(d.day)} />}
+          </For>
+        </div>
       </div>
     </div>
   );
 }
 
-interface DaySection { time: string; title: string; body: string; }
-
-/** Split a day's log markdown into its `## HH:MM · summary` sections.
- *  Everything before the first `##` (after the `# <date>` H1) is the
- *  lead. Each section keeps its time (when the heading is `HH:MM · …`)
- *  and its body markdown for on-demand rendering. */
-function splitDaySections(md: string): { lead: string; sections: DaySection[] } {
-  const text = md.replace(/^#\s+.*\n?/, ''); // strip the `# <date>` H1
-  const lead: string[] = [];
-  const sections: DaySection[] = [];
-  let cur: { heading: string; body: string[] } | null = null;
-  const flush = (): void => {
-    if (!cur) return;
-    const h = cur.heading.replace(/^##\s+/, '').trim();
-    const tm = /^(\d{1,2}:\d{2})\s*·\s*(.*)$/.exec(h);
-    sections.push({
-      time: tm ? tm[1]! : '',
-      title: tm ? tm[2]!.trim() : h,
-      body: cur.body.join('\n').trim(),
-    });
-  };
-  for (const ln of text.split('\n')) {
-    if (/^##\s+/.test(ln)) { flush(); cur = { heading: ln, body: [] }; }
-    else if (cur) cur.body.push(ln);
-    else lead.push(ln);
-  }
-  flush();
-  return { lead: lead.join('\n').trim(), sections };
-}
-
-/** One headline row — `▸ HH:MM  summary`; expands to the section detail. */
-function SectionRow(props: { section: DaySection }) {
-  const [open, setOpen] = createSignal(false);
-  const hasBody = (): boolean => props.section.body.length > 0;
-  return (
-    <li class="border-b border-gray-800/40 last:border-0">
-      <button
-        type="button"
-        onClick={() => hasBody() && setOpen(!open())}
-        class="w-full flex items-baseline gap-2 py-1.5 px-1 text-left rounded hover:bg-gray-900/40 transition-colors"
-        classList={{ 'cursor-default': !hasBody() }}
-      >
-        <span class="text-gray-600 text-[10px] w-3 flex-shrink-0">{hasBody() ? (open() ? '▾' : '▸') : '·'}</span>
-        <Show when={props.section.time}>
-          <span class="font-mono text-[11px] text-amber-300/80 tabular-nums flex-shrink-0">{props.section.time}</span>
-        </Show>
-        <span class="text-[13px] text-gray-200 leading-snug">{props.section.title}</span>
-      </button>
-      <Show when={open() && hasBody()}>
-        <div class="pl-6 pr-1 pb-3 pt-1">
-          <Markdown text={props.section.body} />
-        </div>
-      </Show>
-    </li>
-  );
-}
-
-function DayCard(props: {
-  entry: LogEntry;
-  expanded: boolean;
-  state: BodyState;
-  onToggle: () => void;
-  onRequestLoad: () => void;
-}) {
-  // Kick off the body fetch the first time the card expands, in case
-  // the auto-batcher hasn't reached this entry yet.
-  const handleToggle = (): void => {
-    if (!props.expanded && !props.state.body && !props.state.loading) {
-      props.onRequestLoad();
-    }
-    props.onToggle();
-  };
-
-  const parsed = createMemo(() =>
-    props.state.body ? splitDaySections(props.state.body) : { lead: '', sections: [] },
+function DayCard(props: { day: DiaryDay; open: boolean; onToggle: () => void }) {
+  // Source carries `updated` so an edited day re-reads; parked while closed.
+  const [text] = createResource(
+    () => (props.open ? { project: daemonStore.state.activeId, day: props.day.day, updated: props.day.updated } : null),
+    async (input): Promise<string> => {
+      const client = daemonStore.state.client;
+      if (!client || daemonStore.state.activeId !== input.project) return '';
+      const r = await client.projectDiaryDay(input.day);
+      if (!r.ok) throw new Error(r.error);
+      return r.data.text ?? '';
+    },
   );
 
   return (
-    <li class="bg-gray-900/40 border border-gray-800/70 rounded-lg overflow-hidden">
+    <section class="bg-gray-900/40 border border-gray-800/70 rounded-lg">
       <button
         type="button"
-        onClick={handleToggle}
-        class="w-full px-4 py-3 flex items-center gap-3 text-left hover:bg-gray-900/60 transition-colors"
+        onClick={() => props.onToggle()}
+        aria-expanded={props.open}
+        class="w-full flex items-center gap-2 px-4 py-2.5 text-left"
       >
-        <div class="flex flex-col min-w-0">
-          <span class="text-sm font-semibold text-gray-100">
-            {props.entry.date ?? props.entry.name.replace(/\.md$/, '')}
-          </span>
-          <Show when={props.state.body && parsed().sections.length > 0}>
-            <span class="text-[10px] text-gray-600 font-mono">
-              {parsed().sections.length} entr{parsed().sections.length === 1 ? 'y' : 'ies'}
-            </span>
-          </Show>
-        </div>
-        <span class="ml-auto text-gray-600 flex-shrink-0">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            class={`transition-transform ${props.expanded ? 'rotate-180' : ''}`}>
-            <path d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-          </svg>
-        </span>
+        <span class="inline-block w-3 text-gray-600" aria-hidden="true">{props.open ? '▾' : '▸'}</span>
+        <span class="text-sm font-semibold text-gray-100 font-mono">{props.day.day}</span>
+        <span class="ml-auto text-[10px] font-mono text-gray-500">{kb(props.day.chars)}</span>
       </button>
-
-      <Show when={props.expanded}>
-        <div class="px-4 pb-3 pt-1 border-t border-gray-800/60">
-          <Show when={props.state.loading}>
-            <p class="text-xs text-gray-500 font-mono">loading…</p>
+      <Show when={props.open}>
+        <div class="px-4 pb-4">
+          <Show when={text.error}>
+            <p class="text-[12px] text-red-300 font-mono">{String(text.error instanceof Error ? text.error.message : text.error)}</p>
           </Show>
-          <Show when={props.state.error}>
-            <p class="text-xs text-red-400 font-mono">load failed — {props.state.error}</p>
+          <Show when={text.loading && !text()}>
+            <p class="text-[12px] text-gray-500">Loading…</p>
           </Show>
-          <Show when={props.state.body && !props.state.loading}>
-            <Show when={parsed().lead}>
-              <div class="pb-2 mb-1 border-b border-gray-800/40 opacity-80">
-                <Markdown text={parsed().lead} />
-              </div>
-            </Show>
-            <Show
-              when={parsed().sections.length > 0}
-              fallback={<Markdown text={props.state.body!} />}
-            >
-              <ul>
-                <For each={parsed().sections}>{(s) => <SectionRow section={s} />}</For>
-              </ul>
-            </Show>
+          <Show when={!text.error && text()}>
+            <Markdown text={text() ?? ''} />
           </Show>
         </div>
       </Show>
-    </li>
+    </section>
   );
 }
-
-function UnsupportedNotice() {
-  return (
-    <div class="max-w-xl mx-auto rounded-lg border border-amber-500/30 bg-amber-500/10 px-5 py-4 text-sm text-amber-200">
-      <p class="font-semibold mb-1">Daemon doesn't expose <code class="font-mono">files.log</code> yet.</p>
-      <p class="text-amber-300/80 leading-relaxed">
-        Upgrade the daemon to <span class="font-mono">py-1.9.0</span> or later. Once it answers{' '}
-        <code class="font-mono">/log</code>, this view will populate automatically.
-      </p>
-    </div>
-  );
-}
-
-function ErrorNotice(props: { error: string }) {
-  return (
-    <div class="max-w-xl mx-auto rounded-lg border border-red-500/30 bg-red-500/10 px-5 py-4 text-sm text-red-200">
-      <p class="font-semibold mb-1">Couldn't load the diary index.</p>
-      <p class="text-red-300/80 font-mono text-[12px]">{props.error}</p>
-    </div>
-  );
-}
-
-function EmptyNotice() {
-  return (
-    <div class="max-w-xl mx-auto rounded-lg border border-gray-800/70 bg-gray-900/40 px-5 py-6 text-sm text-gray-400 text-center">
-      <p class="mb-1">No day-logs yet.</p>
-      <p class="text-[12px] text-gray-500">
-        New entries land in <code class="font-mono">.meshkore/log/&lt;YYYY-MM-DD&gt;.md</code> as the closure protocol runs.
-      </p>
-    </div>
-  );
-}
-

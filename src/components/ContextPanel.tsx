@@ -1,60 +1,38 @@
 /**
- * ContextPanel — knowledge-tree-unified KT3 (the unified knowledge viewer).
- *
- * Renders the project's UNIFIED KNOWLEDGE TREE (daemon `/knowledge`,
- * py-1.24.0+) as ONE full-width column of CONCEPTS — never filenames. The
- * tree is a manifest-driven overlay over context/+docs/+modules/; each node
- * is a concept with a 1-line description, a load policy, and (optionally) a
- * processed body fetched lazily on expand.
+ * ContextPanel — the project's KNOWLEDGE TREE, one full-width column of
+ * CONCEPTS (never filenames). Each node is a doc with a `node` id; it
+ * shows a title, a 1-line description, a load policy, and its body on
+ * demand (`show`, cached by rev).
  *
  *   • A circled-C ROOT sits at the top; bold emerald guides (├─ │ └─) drop
  *     from it so the tree reads as one connected whole.
  *   • Every node shows its concept title + 1-line description + a load
- *     badge (● pinned / ● skeleton / ● on-demand) + an optional ◆ feeds pill.
- *   • Expanding a node reveals its FULL section description (1-3 lines) as an
- *     intro, then its processed body (if any, lazy) and/or its child concepts.
+ *     badge (● pinned / ● skeleton / ● on-demand).
+ *   • Opening a node reveals its body.
  *
- * The top budget badge shows the SPAWN PAYLOAD — the skeleton map + pinned
- * bodies the daemon injects into every agent at onboarding — vs the §3.5
- * 4500-token budget. That is the whole point: what you pin here is what
- * every agent pays for on every turn.
+ * The top badge shows the BASE LAYER — the map + pinned bodies every agent
+ * starts from — as the daemon reports it (`GET /project`). Its size is
+ * reported, never capped.
  *
- * Live: the daemon broadcasts `context.changed` on any context/ edit; the
- * event-bus bumps `contextRev` and this panel refetches the tree + expanded
- * bodies. `moduleId` is accepted for Cockpit wiring but ignored (knowledge
- * is project-wide).
+ * Live: the rows come from the project snapshot, which the change feed
+ * refreshes; an edited doc carries a new rev, so an open body re-reads.
+ * `moduleId` is accepted for Cockpit wiring but ignored (knowledge is
+ * project-wide).
  */
 
-import { createResource, For, Show } from 'solid-js';
+import { createMemo, createResource, For, Show } from 'solid-js';
 import { daemonStore } from '~/state/daemon';
+import { allDocs, projectStore } from '~/state/project';
 import { Markdown } from '~/components/ui/Markdown';
 import { viewStore } from '~/state/view';
-import { contextRev } from '~/state/context-sync';
-import { log } from '~/lib/log';
-import type { KnowledgeNode, KnowledgeLoad } from '~/lib/daemon-client';
+import { useRecord } from '~/lib/use-record';
+import { buildKnowledgeTree, type KnowledgeNode } from '~/lib/knowledge-tree';
+import type { BaseLayer, DocLoad } from '~/lib/daemon-client';
 
 interface Props {
   // Accepted for layout compatibility; deliberately unused — knowledge is a
   // project-wide surface and decouples from per-module selection.
   moduleId?: string | null;
-}
-
-// Body cache keyed by `${project}|${rev}|${id}` (QISO1 — node ids repeat
-// across projects). A new revision (daemon `context.changed`
-// WS event) is a fresh key → fresh fetch, so expanded bodies update live.
-const bodyCache = new Map<string, string>();
-
-async function loadNodeBody(id: string, rev: number): Promise<string | null> {
-  const client = daemonStore.state.client;
-  if (!client) return null;
-  const key = `${client.transport.projectId ?? ''}|${rev}|${id}`;
-  const cached = bodyCache.get(key);
-  if (cached !== undefined) return cached;
-  const r = await client.knowledgeNode(id);
-  if (!r.ok || !r.data.has_body || !r.data.body) return null;
-  const body = r.data.body.trim();
-  bodyCache.set(key, body);
-  return body;
 }
 
 const PROSE = [
@@ -72,28 +50,21 @@ const PROSE = [
 ].join(' ');
 
 export default function ContextPanel(_props: Props) {
-  const [treeRes] = createResource(
-    () => `${daemonStore.state.activeId ?? ''}|${contextRev()}`,
-    async () => {
+  const tree = createMemo(() => buildKnowledgeTree(allDocs()));
+  // Re-read the base layer whenever the snapshot refreshes.
+  const [base] = createResource(
+    () => (projectStore.state.lastRefresh ? `${daemonStore.state.activeId ?? ''}|${projectStore.state.lastRefresh}` : null),
+    async (): Promise<BaseLayer | null> => {
       const client = daemonStore.state.client;
       if (!client) return null;
-      try {
-        const r = await client.knowledgeTree();
-        if (!r.ok) {
-          log.warn('knowledgeTree fetch failed', { status: r.status });
-          return null;
-        }
-        return r.data;
-      } catch (e) {
-        log.warn('knowledgeTree threw', e instanceof Error ? e.message : String(e));
-        return null;
-      }
+      const r = await client.projectBase();
+      return r.ok ? r.data : null;
     },
   );
 
   return (
     <div class="flex flex-col h-full min-h-0">
-      <Show when={treeRes()}
+      <Show when={projectStore.state.snapshot}
         fallback={
           <div class="text-gray-500 text-sm px-4 py-6">
             <Show when={!daemonStore.state.client} fallback={<>Loading knowledge tree…</>}>
@@ -102,71 +73,59 @@ export default function ContextPanel(_props: Props) {
           </div>
         }
       >
-        {(t) => (
-          <>
-            <SpawnBadge tree={t()} />
-            <Legend />
-            <div class="flex-1 overflow-y-auto px-4 py-3">
-              <Show when={t().exists && t().tree.length > 0} fallback={<EmptyTree />}>
-                <div class="relative">
-                  <div class="relative flex items-center" style={{ height: '30px' }}>
-                    <div
-                      class={`absolute rounded-full ${LINE}`}
-                      style={{ left: `${HALF - 1}px`, top: '15px', bottom: '0', width: VW }}
+        <BaseBadge base={base() ?? null} />
+        <Legend />
+        <div class="flex-1 overflow-y-auto px-4 py-3">
+          <Show when={tree().length > 0} fallback={<EmptyTree />}>
+            <div class="relative">
+              <div class="relative flex items-center" style={{ height: '30px' }}>
+                <div
+                  class={`absolute rounded-full ${LINE}`}
+                  style={{ left: `${HALF - 1}px`, top: '15px', bottom: '0', width: VW }}
+                />
+                <span
+                  class="relative z-10 inline-flex items-center justify-center rounded-full border-2 border-emerald-500/80 bg-black text-emerald-400 text-[10px] font-bold leading-none"
+                  style={{ width: '18px', height: '18px', 'margin-left': `${HALF - 9}px` }}
+                  title="knowledge root"
+                >
+                  C
+                </span>
+                <span class="ml-2 text-[11px] font-mono uppercase tracking-wider text-gray-500">knowledge</span>
+              </div>
+              <ul class="text-[13px]">
+                <For each={tree()}>
+                  {(node, i) => (
+                    <TreeNode
+                      node={node}
+                      depth={1}
+                      isLast={i() === tree().length - 1}
+                      ancestorLines={[]}
                     />
-                    <span
-                      class="relative z-10 inline-flex items-center justify-center rounded-full border-2 border-emerald-500/80 bg-black text-emerald-400 text-[10px] font-bold leading-none"
-                      style={{ width: '18px', height: '18px', 'margin-left': `${HALF - 9}px` }}
-                      title="knowledge root"
-                    >
-                      C
-                    </span>
-                    <span class="ml-2 text-[11px] font-mono uppercase tracking-wider text-gray-500">conocimiento</span>
-                  </div>
-                  <ul class="text-[13px]">
-                    <For each={t().tree}>
-                      {(node, i) => (
-                        <TreeNode
-                          node={node}
-                          depth={1}
-                          isLast={i() === t().tree.length - 1}
-                          ancestorLines={[]}
-                        />
-                      )}
-                    </For>
-                  </ul>
-                </div>
-              </Show>
+                  )}
+                </For>
+              </ul>
             </div>
-          </>
-        )}
+          </Show>
+        </div>
       </Show>
     </div>
   );
 }
 
-function SpawnBadge(props: {
-  tree: { spawn_tokens: number; skeleton_tokens?: number; pinned_tokens?: number; budget_tokens: number; over_budget: boolean; warnings: string[] };
-}) {
-  const pct = (): number => Math.min(100, Math.round((props.tree.spawn_tokens / props.tree.budget_tokens) * 100));
-  const cls = (): string => {
-    if (props.tree.over_budget) return 'text-red-300 border-red-500/40 bg-red-500/10';
-    if (pct() >= 80) return 'text-amber-300 border-amber-500/40 bg-amber-500/10';
-    return 'text-emerald-300 border-emerald-500/30 bg-emerald-500/5';
-  };
+function BaseBadge(props: { base: BaseLayer | null }) {
   return (
     <div class="flex items-center gap-3 px-4 py-2 border-b border-gray-800/60 text-[11px]">
-      <span class={`font-mono px-2 py-0.5 rounded border ${cls()}`} title="What the daemon injects on each spawn: skeleton map + pinned bodies">
-        spawn {props.tree.spawn_tokens.toLocaleString()} / {props.tree.budget_tokens.toLocaleString()} tok · {pct()}%
+      <span
+        class="font-mono px-2 py-0.5 rounded border text-emerald-300 border-emerald-500/30 bg-emerald-500/5"
+        title="What every agent starts from: the map + the pinned bodies"
+      >
+        <Show when={props.base} fallback={<>base …</>}>
+          {(b) => <>base {b().chars.toLocaleString()} chars · ~{b().approx_tokens.toLocaleString()} tok</>}
+        </Show>
       </span>
-      <Show when={props.tree.skeleton_tokens !== undefined && props.tree.pinned_tokens !== undefined}>
-        <span class="text-gray-500 font-mono">
-          {props.tree.skeleton_tokens!.toLocaleString()} skeleton + {props.tree.pinned_tokens!.toLocaleString()} pinned
-        </span>
-      </Show>
-      <Show when={props.tree.warnings.length > 0}>
-        <span class="text-amber-300/80 truncate" title={props.tree.warnings.join('\n')}>
-          ⚠ {props.tree.warnings.length} warning{props.tree.warnings.length > 1 ? 's' : ''}
+      <Show when={props.base && props.base.pinned.length > 0}>
+        <span class="text-gray-500 font-mono truncate" title={props.base!.pinned.join('\n')}>
+          {props.base!.pinned.length} pinned
         </span>
       </Show>
       <div class="flex-1" />
@@ -186,26 +145,25 @@ function Legend() {
     <div class="flex items-center gap-4 px-4 py-1.5 border-b border-gray-800/40 text-[10px] text-gray-500">
       <span class="flex items-center gap-1.5"><Dot load="pinned" />pinned — body on every spawn</span>
       <span class="flex items-center gap-1.5"><Dot load="skeleton" />skeleton — title + description only</span>
-      <span class="flex items-center gap-1.5"><Dot load="on-demand" />on-demand — fetched from the daemon</span>
-      <span class="text-violet-300/70">◆ feeds another surface</span>
+      <span class="flex items-center gap-1.5"><Dot load="on-demand" />on-demand — fetched when needed</span>
     </div>
   );
 }
 
-const DOT_CLS: Record<KnowledgeLoad, string> = {
+const DOT_CLS: Record<DocLoad, string> = {
   pinned: 'bg-emerald-400',
   skeleton: 'bg-sky-400',
   'on-demand': 'bg-gray-500',
 };
-function Dot(props: { load: KnowledgeLoad }) {
+function Dot(props: { load: DocLoad }) {
   return <span class={`inline-block w-2 h-2 rounded-sm flex-shrink-0 ${DOT_CLS[props.load]}`} aria-hidden="true" />;
 }
 
 function EmptyTree() {
   return (
     <div class="text-[12px] text-gray-500 italic px-4 py-3 leading-relaxed">
-      <p class="mb-2">No <code class="font-mono text-gray-400">.meshkore/context/_index.yaml</code> manifest yet.</p>
-      <p>Author the knowledge manifest (knowledge-tree-unified) — a flat list of concept nodes mapping titles to real files under context/ docs/ modules/.</p>
+      <p class="mb-2">No knowledge tree yet.</p>
+      <p>A doc joins the tree when it carries a <code class="font-mono text-gray-400">node</code> id (and a <code class="font-mono text-gray-400">parent</code> to nest it): <code class="font-mono text-gray-400">meshkore.py set &lt;doc&gt; node=&lt;id&gt; parent=&lt;id&gt; load=skeleton</code>.</p>
     </div>
   );
 }
@@ -225,8 +183,8 @@ function TreeNode(props: {
   isLast: boolean;
   ancestorLines: boolean[];
 }) {
-  const hasChildren = () => !!props.node.children && props.node.children.length > 0;
-  const hasBody = () => props.node.has_body;
+  const hasChildren = () => props.node.children.length > 0;
+  const hasBody = () => props.node.chars > 0;
   // The tree STRUCTURE (titles + descriptions + children) is ALWAYS shown.
   // The toggle only opens/closes a node's on-demand BODY (the file content).
   const isBodyOpen = () => viewStore.isContextNodeExpanded(props.node.id);
@@ -238,20 +196,8 @@ function TreeNode(props: {
 
   const childLines = (): boolean[] => [...props.ancestorLines, !props.isLast];
 
-  // Body fetched when opened AND the node carries a body; refetched on a
-  // contextRev bump so an open body updates live.
-  const [body] = createResource(
-    () => (hasBody() && isBodyOpen() ? `${props.node.id}|${contextRev()}` : null),
-    async (key: string | null) => {
-      if (!key) return '';
-      const sep = key.lastIndexOf('|');
-      const id = key.slice(0, sep);
-      const rev = Number(key.slice(sep + 1));
-      // `null` (not '') is the read FAILURE — an empty file is a valid,
-      // successfully-read body and must not render as "couldn't load".
-      return loadNodeBody(id, rev);
-    },
-  );
+  // Body read when opened; a new rev (the doc was edited) re-reads it.
+  const file = useRecord(() => (hasBody() && isBodyOpen() ? { id: props.node.docId, rev: props.node.rev } : null));
 
   const rowPad = () => `${4 + props.depth * INDENT}px`;
   const ownX = (props.depth - 1) * INDENT + HALF;
@@ -320,18 +266,11 @@ function TreeNode(props: {
           {props.node.title}
         </span>
 
-        {/* feeds pill */}
-        <Show when={props.node.feeds}>
-          <span class="flex-shrink-0 text-[9px] text-violet-300/80 border border-violet-500/30 bg-violet-500/10 rounded-full px-1.5 leading-tight py-0.5" title="feeds another surface">
-            ◆ {props.node.feeds}
-          </span>
-        </Show>
-
         {/* token weight (pinned only — that's the spawn cost) */}
         <span class="ml-auto flex items-center gap-1.5 flex-shrink-0 pl-2">
-          <Show when={props.node.load === 'pinned' && props.node.words}>
-            <span class="text-[10px] font-mono text-emerald-400/70" title="body injected on every spawn">
-              {Math.round(props.node.words * 1.5)}t
+          <Show when={props.node.load === 'pinned' && props.node.chars > 0}>
+            <span class="text-[10px] font-mono text-emerald-400/70" title="body in every agent's base layer">
+              ~{Math.round(props.node.chars / 4)}t
             </span>
           </Show>
         </span>
@@ -362,14 +301,14 @@ function TreeNode(props: {
           </div>
           <div class="px-4 py-3">
             <Show
-              when={body.state === 'ready' || body.state === 'refreshing'}
+              when={!file.loading() || file.record()}
               fallback={<p class="text-[11px] text-gray-500 italic">loading…</p>}
             >
               <Show
-                when={body()}
+                when={file.record()}
                 fallback={<p class="text-[11px] text-amber-300/70 italic">couldn't load content</p>}
               >
-                <Markdown text={body() ?? ''} class={PROSE} />
+                <Markdown text={file.body().trim()} class={PROSE} />
               </Show>
             </Show>
           </div>
@@ -384,7 +323,7 @@ function TreeNode(props: {
               <TreeNode
                 node={child}
                 depth={props.depth + 1}
-                isLast={i() === props.node.children!.length - 1}
+                isLast={i() === props.node.children.length - 1}
                 ancestorLines={childLines()}
               />
             )}

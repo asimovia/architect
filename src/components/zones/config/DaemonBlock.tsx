@@ -2,7 +2,7 @@ import { createSignal } from 'solid-js';
 import { daemonStore } from '~/state/daemon';
 import { mcAlert, mcConfirm } from '~/lib/modal';
 import { Block, KV, BtnRow, Btn } from './atoms';
-import { CLUSTER_YAML } from './yaml-shortcut';
+import { CLUSTER_CONFIG_KEY, normalizeClusterJson, saveClusterConfig } from './cluster-config';
 import CommandBlock from '~/components/CommandBlock';
 import { recallDaemonHome } from '~/lib/daemon-home';
 
@@ -13,18 +13,7 @@ function startHint(): string {
 }
 
 export function DaemonBlock() {
-  const [busy, setBusy] = createSignal<'rebuild' | 'shutdown' | null>(null);
-
-  async function forceRebuild() {
-    const c = daemonStore.state.client;
-    if (!c) { void mcAlert('Daemon offline.', { title: 'No daemon' }); return; }
-    setBusy('rebuild');
-    try {
-      const r = await c.reload();
-      if (!r.ok) void mcAlert(`Rebuild failed: ${r.status} ${r.body.slice(0, 200)}`, { title: 'Error' });
-      else void mcAlert(`state.json rebuilt at ${r.data.generated_at}.`, { title: 'Rebuilt' });
-    } finally { setBusy(null); }
-  }
+  const [busy, setBusy] = createSignal<'shutdown' | null>(null);
 
   async function forceShutdown() {
     const ok = await mcConfirm(
@@ -42,12 +31,26 @@ export function DaemonBlock() {
     } finally { setBusy(null); }
   }
 
-  function toggleAutoUpdate() {
+  async function toggleAutoUpdate() {
     const on = daemonStore.state.autoUpdateEnabled;
-    void mcAlert(
-      `Auto-update is currently ${on ? 'ON' : 'OFF'}.\n\nEdit ${CLUSTER_YAML} and set:\n\n  daemon:\n    auto_update: ${on ? 'false' : 'true'}\n\nThe daemon picks up the change on the next watcher tick (Standard v7 §10.4).`,
-      { title: 'Toggle daemon.auto_update' },
+    const ok = await mcConfirm(
+      `Auto-update is currently ${on ? 'ON' : 'OFF'}. Turn it ${on ? 'off' : 'on'}? This sets "daemon.auto_update" in the cluster config.`,
+      { title: 'Toggle daemon.auto_update', okLabel: on ? 'Turn off' : 'Turn on' },
     );
+    if (!ok) return;
+    const c = daemonStore.state.client;
+    const key = daemonStore.state.activeId;
+    if (!c || !key) return;
+    const cur = await c.projectConfigGet(CLUSTER_CONFIG_KEY);
+    if (!cur.ok && cur.failure !== 'not_found') { void mcAlert(cur.error, { title: 'Error' }); return; }
+    const norm = normalizeClusterJson(cur.ok ? cur.data : '{}');
+    if (!norm.ok) { void mcAlert(norm.error, { title: 'Error' }); return; }
+    const cfg = JSON.parse(norm.text) as Record<string, unknown>;
+    const daemon = (cfg.daemon && typeof cfg.daemon === 'object' ? cfg.daemon : {}) as Record<string, unknown>;
+    cfg.daemon = { ...daemon, auto_update: !on };
+    const err = await saveClusterConfig(c, key, JSON.stringify(cfg));
+    if (err) void mcAlert(err, { title: 'Error' });
+    else void mcAlert(`Auto-update set to ${!on ? 'ON' : 'OFF'} in the cluster config.`, { title: 'Saved' });
   }
 
   const h = () => daemonStore.state.health;
@@ -58,8 +61,7 @@ export function DaemonBlock() {
       <KV k="auto_update" v={daemonStore.state.autoUpdateEnabled ? 'true' : 'false'} />
       <KV k="self-update" v={daemonStore.state.supportsSelfUpdate ? 'supported' : 'not supported'} />
       <BtnRow>
-        <Btn onClick={toggleAutoUpdate}>toggle auto_update ({daemonStore.state.autoUpdateEnabled ? 'on → off' : 'off → on'})</Btn>
-        <Btn onClick={forceRebuild} disabled={busy() !== null}>{busy() === 'rebuild' ? '…' : 'force rebuild state.json'}</Btn>
+        <Btn onClick={() => { void toggleAutoUpdate(); }}>toggle auto_update ({daemonStore.state.autoUpdateEnabled ? 'on → off' : 'off → on'})</Btn>
         <Btn onClick={forceShutdown} disabled={busy() !== null} danger>{busy() === 'shutdown' ? '…' : 'force shutdown daemon'}</Btn>
       </BtnRow>
       {/* 2026-09-27 — the two commands the operator pastes into any terminal.

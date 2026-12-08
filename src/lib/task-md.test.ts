@@ -15,7 +15,15 @@ import {
   extractDescription,
   taskFiles,
   taskCommits,
+  taskResolution,
 } from './task-md.ts';
+
+test('taskResolution: the record field wins over the body section', () => {
+  const body = '## Resolution\nFrom the body.\n';
+  assert.equal(taskResolution({ resolution: 'From the field.', body }), 'From the field.');
+  assert.equal(taskResolution({ resolution: null, body }), 'From the body.');
+  assert.equal(taskResolution(null), '');
+});
 
 test('extractResolution: reads the section body', () => {
   const md = ['# Task', '', '## Resolution', 'Shipped the thing.', ''].join('\n');

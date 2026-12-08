@@ -183,9 +183,9 @@ export async function connect(setStatus: (s: ConnectionStatus) => void): Promise
       // Re-probe /health WITH the project header so the connected health carries
       // the REAL project's cluster_id/name (DC-4 makes /health honour it).
       //
-      // AX7 (UX-F5) — deliberately KEPT while the /state probe went. It is not
+      // AX7 (UX-F5) — deliberately KEPT as a probe. It is not
       // redundant: `/projects` reports the registry NAME (`meshkore-main`),
-      // `/health` reports the cluster.yaml display name (`MeshKore Core`), and
+      // `/health` reports the cluster display name (`MeshKore Core`), and
       // the header renders the latter. Synthesising it from /projects put the
       // wrong project name on screen until the 60s health poll corrected it.
       // On loopback this costs single-digit milliseconds.
@@ -220,13 +220,8 @@ export async function connect(setStatus: (s: ConnectionStatus) => void): Promise
   // "needs a token", and the `unauthorized` status below is what carries
   // `clusterKey` for AX9's token paste.
   //
-  // AX7 (UX-F5) — it used to be `/state`, which is the WRONG probe twice
-  // over. It is the heaviest endpoint the daemon serves (it walks the
-  // whole `.meshkore/` tree) and the bind path refetched it moments
-  // later, so every boot paid for the cluster tree twice before the
-  // first pixel. And since py-1.34.0 `/state` is a PUBLIC route — it
-  // cannot answer 401 at all, so as an auth probe it was already inert.
-  // `/chat/snapshot` IS gated, and is small. `/state` now happens once,
+  // AX7 (UX-F5) — `/chat/snapshot` is gated and small, so it can tell
+  // "connected" from "needs a token". The project snapshot is read once,
   // after attach, in parallel with everything else in the bind fan-out.
   const authProbe = await client.chatSnapshot(AbortSignal.timeout(4000));
   const clusterKey = clusterTokenKey({ cluster_id: health.cluster_id, port: probe.port });

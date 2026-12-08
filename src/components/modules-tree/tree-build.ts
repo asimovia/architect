@@ -1,35 +1,33 @@
-import { allModules, allTasks, type ServerModule } from '~/state/server';
+import { activeTaskIds, allModules, allTasks, type ModuleRow } from '~/state/project';
 import type { ModuleTreeIndex } from '~/components/ModuleNode';
 
-const ACTIVE_STATUSES = new Set(['active', 'next', 'planned', 'in-progress', 'in_progress', 'doing']);
-// Narrow "being worked right now" set — drives the row's live dot.
-// Excludes the queued states (active/next/planned) that lit up almost
-// every module under the broad `active` count.
-const IN_PROGRESS_STATUSES = new Set(['in-progress', 'in_progress', 'doing']);
+const OPEN_STATUSES = new Set(['active', 'next', 'blocked']);
 
 type Counts = { total: number; active: number; inProgress: number };
 
 export function buildModuleTree(): ModuleTreeIndex {
   const mods = allModules();
   const tasks = allTasks();
-  const byParent = new Map<string, ServerModule[]>();
-  const byId = new Map<string, ServerModule>();
+  const byParent = new Map<string, ModuleRow[]>();
+  const byId = new Map<string, ModuleRow>();
   const own = new Map<string, Counts>();
   for (const m of mods) byId.set(m.id, m);
   for (const m of mods) {
-    const p = (m.parent as string | undefined) && byId.has(m.parent as string) ? (m.parent as string) : '__root__';
+    const p = m.parent && byId.has(m.parent) ? m.parent : '__root__';
     if (!byParent.has(p)) byParent.set(p, []);
     byParent.get(p)!.push(m);
     own.set(m.id, { total: 0, active: 0, inProgress: 0 });
   }
+  // `inProgress` is the narrow "being worked right now" signal behind the
+  // row's live dot: a live conv on the task, not merely a queued status.
+  const live = activeTaskIds();
   for (const t of tasks) {
-    const cat = (t.category ?? t.module) as string | undefined;
-    if (!cat || !own.has(cat)) continue;
-    const c = own.get(cat)!;
-    const status = (t.status ?? '').toLowerCase();
+    const mod = t.module ?? '';
+    const c = own.get(mod);
+    if (!c) continue;
     c.total += 1;
-    if (ACTIVE_STATUSES.has(status)) c.active += 1;
-    if (IN_PROGRESS_STATUSES.has(status)) c.inProgress += 1;
+    if (OPEN_STATUSES.has(t.status)) c.active += 1;
+    if (live.has(t.id)) c.inProgress += 1;
   }
   const agg = new Map<string, Counts>();
   const collect = (id: string): Counts => {
@@ -56,7 +54,7 @@ export function buildModuleTree(): ModuleTreeIndex {
       if (b.id === 'project') return 1;
       const ca = agg.get(a.id)!;
       const cb = agg.get(b.id)!;
-      return (cb.active - ca.active) || (cb.total - ca.total) || (a.name ?? a.id).localeCompare(b.name ?? b.id);
+      return (cb.active - ca.active) || (cb.total - ca.total) || (a.title ?? a.id).localeCompare(b.title ?? b.id);
     });
   }
   return { byParent, byId, agg };

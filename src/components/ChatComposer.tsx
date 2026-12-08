@@ -16,7 +16,7 @@
 import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import { chatStore, ONBOARDING_CONV_ID } from '~/state/chat';
 import { daemonStore } from '~/state/daemon';
-import { isProjectEmpty } from '~/state/server';
+import { isProjectEmpty } from '~/state/project';
 import { onboardingBootstrapBrief } from '~/lib/onboarding-brief';
 import { isConvWorking as convIsWorking } from '~/state/live-selectors';
 import { editQueuedItem, deleteQueuedItem, moveQueuedItem } from '~/lib/queue-actions';

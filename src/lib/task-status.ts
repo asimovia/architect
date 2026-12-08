@@ -18,9 +18,9 @@
  * so none of this could be expressed; the two call sites that already tested
  * for `'cancelled'` were dead code waiting for the other half.
  */
-import type { ServerTask } from '~/state/server';
+import type { TaskRow } from '~/state/project';
 
-type HasStatus = Pick<ServerTask, 'status'>;
+type HasStatus = Pick<TaskRow, 'status'>;
 
 const norm = (t: HasStatus): string => (t.status || '').toLowerCase();
 
