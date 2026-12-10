@@ -15,6 +15,7 @@
 import { Show, type JSX } from 'solid-js';
 import { isFixedAgentConv } from '~/state/chat';
 import SessionInfo from './SessionInfo';
+import { t } from '~/lib/i18n';
 
 const ICON_BTN =
   'inline-flex items-center justify-center w-7 h-7 rounded-md border border-gray-800 '
@@ -60,16 +61,16 @@ export default function StripActions(props: {
 }) {
   return (
     <div class="flex items-center gap-1">
-      <IconButton onClick={props.onGoChat} active={props.chatActive} title="Chat (current conversation)">
+      <IconButton onClick={props.onGoChat} active={props.chatActive} title={t('Chat (current conversation)')}>
         <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z" />
       </IconButton>
-      <IconButton onClick={props.onRename} title="Rename agent">
+      <IconButton onClick={props.onRename} title={t('Rename agent')}>
         <>
           <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
           <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
         </>
       </IconButton>
-      <IconButton onClick={props.onToggleHistory} active={props.historyOpen} title="History (older messages)">
+      <IconButton onClick={props.onToggleHistory} active={props.historyOpen} title={t('History (older messages)')}>
         <>
           <path d="M3 3v5h5" />
           <path d="M3.05 13A9 9 0 106 5.3L3 8" />
@@ -78,7 +79,7 @@ export default function StripActions(props: {
       </IconButton>
       <SessionInfo conv={props.conv} />
       <Show when={!isFixedAgentConv(props.conv)}>
-        <IconButton onClick={props.onArchive} danger title="Archive conversation">
+        <IconButton onClick={props.onArchive} danger title={t('Archive conversation')}>
           <>
             <rect x="3" y="4" width="18" height="4" rx="1" />
             <path d="M5 8v11a2 2 0 002 2h10a2 2 0 002-2V8" />

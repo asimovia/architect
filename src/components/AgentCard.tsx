@@ -32,6 +32,7 @@ import { clientsStore } from '~/state/clients';
 import { agentVisualInfo } from '~/lib/agent-types';
 import { resolveDisplayEngine } from '~/lib/member-shadow';
 import { modelLabelFor } from '~/lib/engine-chain';
+import { t } from '~/lib/i18n';
 
 export interface AgentCardProps {
   conv: string;
@@ -156,15 +157,15 @@ export default function AgentCard(props: AgentCardProps) {
       onDragLeave={() => props.onDragLeave(props.conv)}
       onDrop={onDropRow}
       title={`${title()} · ${props.meta.agentId} · ${typeInfo().label} · ${
-        isRemote() ? 'remote' : 'local'
-      }${props.pendingReview ? ' · finished, not read yet' : ''}${fixed() ? ' · fixed system agent' : ''}`}
+        isRemote() ? t('remote') : t('local')
+      }${props.pendingReview ? ` · ${t('finished, not read yet')}` : ''}${fixed() ? ` · ${t('fixed system agent')}` : ''}`}
       class={cardClasses()}
     >
       {/* 2026-09-27 — unread finished work: the same amber dot the project
           row carries, so "which project" and "which agent in it" read as
           one signal. Clears the moment this agent is on screen. */}
       <Show when={props.pendingReview}>
-        <span class="agent-unread-dot" aria-label="finished — not read yet" />
+        <span class="agent-unread-dot" aria-label={t('finished — not read yet')} />
       </Show>
       <Show
         when={!props.compact}
@@ -223,14 +224,14 @@ export default function AgentCard(props: AgentCardProps) {
               /* 2026-06-13 — "idle" text only when there's room (≥150px);
                  below that it steals the name's width → "M..." */
               <Show when={props.active && w() >= 150}>
-                <span class="font-mono text-gray-600 flex-shrink-0" style={{ 'font-size': 'calc(9px * var(--fs-scale, 1))' }}>idle</span>
+                <span class="font-mono text-gray-600 flex-shrink-0" style={{ 'font-size': 'calc(9px * var(--fs-scale, 1))' }}>{t('idle')}</span>
               </Show>
             }
           >
             <span
               class="inline-flex items-center flex-shrink-0"
-              aria-label="working"
-              title="working"
+              aria-label={t('working')}
+              title={t('working')}
             >
               {/* A hollow ring, not a dot: the filled amber dot means "finished, unread". */}
               <span class="w-2 h-2 rounded-full border-[1.5px] border-emerald-400 animate-pulse-soft" />
@@ -255,7 +256,7 @@ export default function AgentCard(props: AgentCardProps) {
               <span
                 class="inline-flex items-center px-1.5 py-px rounded border min-w-0 truncate"
                 style={{ 'border-color': pillBorder, color: dimColor }}
-                title={`Model: ${modelLabel()} · ${engine().client}${engine().provider !== 'anthropic' ? ` · ${engine().provider}` : ''}`}
+                title={`${t('Model: {model}', { model: modelLabel() })} · ${engine().client}${engine().provider !== 'anthropic' ? ` · ${engine().provider}` : ''}`}
               >
                 <span class="truncate">{modelLabel()}</span>
               </span>
@@ -271,7 +272,7 @@ export default function AgentCard(props: AgentCardProps) {
                     'border-color': 'rgba(251, 191, 36, 0.45)',
                   }}
                   title={
-                    `Holding ${props.waiting!.length} brief(s):\n` +
+                    (props.waiting!.length === 1 ? t('Holding 1 brief:') : t('Holding {n} briefs:', { n: props.waiting!.length })) + '\n' +
                     props.waiting!
                       .map((r) => `· ${r.parent_label || r.parent_conv || '?'} — ${(r.brief || '').slice(0, 80)}`)
                       .join('\n')

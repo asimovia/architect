@@ -20,32 +20,36 @@ import {
   latestCockpitCommit,
   probeCockpitHealth,
 } from '~/lib/cockpit-version';
+import { t } from '~/lib/i18n';
 
 export default function CockpitOutdatedBanner() {
+  // The version chips sit inside the sentence: split the translation at them.
+  const [live1, live2] = t('Architect {build} is live.').split('{build}');
+  const [run1, run2] = t('This tab is running {build}.').split('{build}');
   const refresh = (): void => { window.location.reload(); };
   return (
     <Show when={cockpitOutdated()}>
       <div class="border-b border-cyan-500/40 bg-cyan-500/15 text-cyan-100 text-[12px] px-4 py-2 flex items-center gap-3">
-        <span class="font-mono text-cyan-300/90 flex-shrink-0">↻ new cockpit</span>
+        <span class="font-mono text-cyan-300/90 flex-shrink-0">↻ {t('new cockpit')}</span>
         <span class="flex-1 min-w-0">
-          Architect <span class="font-mono text-cyan-300">{latestCockpitBuild() ?? latestCockpitCommit() ?? '?'}</span> is live.
-          This tab is running <span class="font-mono text-cyan-300">{COCKPIT_BUILD || COCKPIT_COMMIT}</span>.
-          Reload to pick it up — anything shipped since is not in this tab yet.
+          {live1}<span class="font-mono text-cyan-300">{latestCockpitBuild() ?? latestCockpitCommit() ?? '?'}</span>{live2}{' '}
+          {run1}<span class="font-mono text-cyan-300">{COCKPIT_BUILD || COCKPIT_COMMIT}</span>{run2}{' '}
+          {t('Reload to pick it up — anything shipped since is not in this tab yet.')}
         </span>
         <button
           type="button"
           onClick={() => { void probeCockpitHealth(); }}
           class="font-mono text-[10px] uppercase tracking-wider px-2 py-1 rounded border border-cyan-500/30 hover:border-cyan-500/60 text-cyan-200/80 hover:text-cyan-100 transition-colors flex-shrink-0"
-          title="Re-probe /health.json"
+          title={t('Re-probe /health.json')}
         >
-          Re-check
+          {t('Re-check')}
         </button>
         <button
           type="button"
           onClick={refresh}
           class="font-mono text-[10px] uppercase tracking-wider px-2.5 py-1 rounded bg-cyan-500/30 hover:bg-cyan-500/50 border border-cyan-500/60 text-cyan-50 transition-colors flex-shrink-0"
         >
-          Reload now
+          {t('Reload now')}
         </button>
       </div>
     </Show>

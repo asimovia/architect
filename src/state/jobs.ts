@@ -23,6 +23,7 @@ import { createEffect, onCleanup } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import { daemonStore } from '~/state/daemon';
 import { log } from '~/lib/log';
+import { t } from '~/lib/i18n';
 import { captureClusterEpoch, isCurrentEpoch } from '~/lib/swap-guard';
 import type { DaemonClient, Job, JobCreateBody, Result } from '~/lib/daemon-client';
 
@@ -147,12 +148,21 @@ function downCount(): number {
 
 type Mutation = { ok: true } | { ok: false; message: string };
 
+/** On-screen name of each action (the label itself stays English for logs). */
+const ACTION_TEXT: Record<string, string> = {
+  create: t('Create'),
+  start: t('Start'),
+  stop: t('Stop'),
+  restart: t('Restart'),
+  delete: t('Delete'),
+};
+
 async function mutate(
   label: string,
   call: (c: DaemonClient) => Promise<Result<unknown>>,
 ): Promise<Mutation> {
   const c = daemonStore.state.client;
-  if (!c) return { ok: false, message: 'No daemon connection.' };
+  if (!c) return { ok: false, message: t('No daemon connection.') };
   const res = await call(c);
   if (!res.ok) {
     log.warn(`jobs ${label} failed`, res.status, res.body);
@@ -160,10 +170,14 @@ async function mutate(
       ok: false,
       message:
         res.status === 404
-          ? 'The daemon does not know this job (or has no /jobs surface yet).'
+          ? t('The daemon does not know this job (or has no /jobs surface yet).')
           : res.status === 409
-            ? 'A job with that id already exists — pick another name.'
-            : `${label} failed (${res.status}). ${res.body.slice(0, 200)}`,
+            ? t('A job with that id already exists — pick another name.')
+            : t('{action} failed ({status}). {detail}', {
+                action: ACTION_TEXT[label] ?? label,
+                status: res.status,
+                detail: res.body.slice(0, 200),
+              }),
     };
   }
   await reload();

@@ -12,6 +12,7 @@ import { For, Show, createMemo } from 'solid-js';
 import { chatStore, type ChatMsg } from '~/state/chat';
 import { daemonStore } from '~/state/daemon';
 import { log } from '~/lib/log';
+import { t } from '~/lib/i18n';
 
 interface Props {
   conv: string;
@@ -50,34 +51,34 @@ export default function ChatHistoryView(props: Props) {
   return (
     <div class="flex-1 min-h-0 overflow-y-auto bg-gray-950/40 border border-gray-800/60 rounded-lg p-3 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-xs font-mono uppercase tracking-wider text-gray-400">History</h3>
+        <h3 class="text-xs font-mono uppercase tracking-wider text-gray-400">{t('History')}</h3>
         <button
           type="button"
           onClick={props.onClose}
           class="text-[11px] text-gray-500 hover:text-emerald-300"
-        >back to thread</button>
+        >{t('back to thread')}</button>
       </div>
 
       <section class="space-y-1">
         <h4 class="text-[10px] font-mono uppercase tracking-wider text-gray-600">
-          Past turns ({turns().length})
+          {t('Past turns ({n})', { n: turns().length })}
         </h4>
         <Show when={turns().length > 0} fallback={
-          <p class="text-xs text-gray-600 italic">No completed turns yet.</p>
+          <p class="text-xs text-gray-600 italic">{t('No completed turns yet.')}</p>
         }>
           <ul class="space-y-1">
             <For each={turns()}>
-              {(t) => (
+              {(turn) => (
                 <li>
                   <button
                     type="button"
-                    onClick={() => props.onJumpToTurn?.(t.streamId)}
+                    onClick={() => props.onJumpToTurn?.(turn.streamId)}
                     class="w-full text-left px-2 py-1.5 rounded text-xs bg-gray-900/50 hover:bg-gray-900 border border-gray-800/60 transition-colors group"
                   >
                     <div class="font-mono text-[10px] text-gray-600 group-hover:text-gray-500 mb-0.5">
-                      {t.ts || '—'}
+                      {turn.ts || '—'}
                     </div>
-                    <div class="text-gray-300 truncate">{t.preview}</div>
+                    <div class="text-gray-300 truncate">{turn.preview}</div>
                   </button>
                 </li>
               )}
@@ -88,10 +89,10 @@ export default function ChatHistoryView(props: Props) {
 
       <section class="space-y-1">
         <h4 class="text-[10px] font-mono uppercase tracking-wider text-gray-600">
-          Archived ({archived().length})
+          {t('Archived ({n})', { n: archived().length })}
         </h4>
         <Show when={archived().length > 0} fallback={
-          <p class="text-xs text-gray-600 italic">No archived conversations.</p>
+          <p class="text-xs text-gray-600 italic">{t('No archived conversations.')}</p>
         }>
           <ul class="space-y-1">
             <For each={archived()}>
@@ -115,7 +116,7 @@ export default function ChatHistoryView(props: Props) {
                         });
                       }}
                       class="text-[10px] text-emerald-400 hover:text-emerald-300"
-                    >restore</button>
+                    >{t('restore')}</button>
                   </li>
                 );
               }}

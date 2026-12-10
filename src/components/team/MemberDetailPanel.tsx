@@ -26,6 +26,7 @@ import { ExternalAccessSection } from '~/components/team/detail/ExternalAccessSe
 import { MemberAvatar } from '~/components/team/MemberAvatar';
 import type { ProjectFields } from '~/lib/daemon-client';
 import { ConfirmButtons } from '~/components/ui/ConfirmButtons';
+import { t } from '~/lib/i18n';
 
 export default function MemberDetailPanel(props: {
   memberId: string;
@@ -107,7 +108,7 @@ export default function MemberDetailPanel(props: {
     const c = client();
     const rev = detail()?.rev ?? member()?.rev;
     if (!c || rev === undefined) {
-      setError('Not connected to the daemon — reconnect (reload the page) and try again.');
+      setError(t('Not connected to the daemon — reconnect (reload the page) and try again.'));
       return;
     }
     setSavingSection(section);
@@ -119,18 +120,18 @@ export default function MemberDetailPanel(props: {
       // The daemon's own reason: "model is mandatory", "changed since rev 4".
       setError(
         res.conflict
-          ? 'This member was changed elsewhere since you opened it. The panel now shows the current version — re-apply your edit and save again.'
-          : res.error || 'Save failed.',
+          ? t('This member was changed elsewhere since you opened it. The panel now shows the current version — re-apply your edit and save again.')
+          : res.error || t('Save failed.'),
       );
       return;
     }
-    setSaved('Saved.');
+    setSaved(t('Saved.'));
   };
 
   const del = async (): Promise<void> => {
     const c = client();
     if (!c) {
-      setError('Not connected to the daemon — reconnect (reload the page) and try again.');
+      setError(t('Not connected to the daemon — reconnect (reload the page) and try again.'));
       return;
     }
     const res = await teamStore.remove(c, props.memberId);
@@ -140,8 +141,8 @@ export default function MemberDetailPanel(props: {
       return;
     }
     setError(res.conflict
-      ? 'This member was changed elsewhere since you opened it. The panel now shows the current version — delete again if you still mean it.'
-      : res.error || 'Delete failed.');
+      ? t('This member was changed elsewhere since you opened it. The panel now shows the current version — delete again if you still mean it.')
+      : res.error || t('Delete failed.'));
   };
 
   /** TMR3 — the whole card under a new id, for the operator who wants a
@@ -154,7 +155,7 @@ export default function MemberDetailPanel(props: {
     const res = await teamStore.duplicate(c, props.memberId);
     setDuplicating(false);
     if (!res.ok) {
-      setError(res.error || 'Duplicate failed.');
+      setError(res.error || t('Duplicate failed.'));
       return;
     }
     props.onDuplicated?.(res.id);
@@ -179,9 +180,9 @@ export default function MemberDetailPanel(props: {
             onClick={() => { void duplicate(); }}
             disabled={duplicating()}
             class="text-[11px] font-mono uppercase tracking-wider text-gray-300 hover:text-emerald-200 border border-gray-700/60 hover:border-emerald-500/50 rounded px-2 py-1 disabled:opacity-50"
-            title="Create a copy of this member — engine, context and init prompt included"
-          >{duplicating() ? '…' : 'Duplicate'}</button>
-          <button type="button" onClick={props.onClose} class="text-gray-400 hover:text-gray-100 px-2 py-1" aria-label="Close">✕</button>
+            title={t('Create a copy of this member — engine, context and init prompt included')}
+          >{duplicating() ? '…' : t('Duplicate')}</button>
+          <button type="button" onClick={props.onClose} class="text-gray-400 hover:text-gray-100 px-2 py-1" aria-label={t('Close')}>✕</button>
         </header>
 
         <div class="flex-1 overflow-y-auto px-4 py-4 space-y-6">
@@ -228,17 +229,17 @@ export default function MemberDetailPanel(props: {
 
 
           <section class="space-y-2 pt-2 border-t border-gray-800/60">
-            <h3 class="font-mono text-[10px] uppercase tracking-[0.14em] text-red-400/80">Danger zone</h3>
+            <h3 class="font-mono text-[10px] uppercase tracking-[0.14em] text-red-400/80">{t('Danger zone')}</h3>
             <ConfirmButtons
-              question={`Delete "${memberName(member()) || props.memberId}"? Records that point at it are listed afterwards.`}
-              confirmLabel="Delete"
+              question={t('Delete "{name}"? Records that point at it are listed afterwards.', { name: memberName(member()) || props.memberId })}
+              confirmLabel={t('Delete')}
               onConfirm={() => { void del(); }}
               trigger={(arm) => (
                 <button
                   type="button"
                   onClick={arm}
                   class="text-[12px] font-mono text-red-300 bg-red-500/10 border border-red-500/30 hover:bg-red-500/20 rounded px-3 py-1.5"
-                >Delete member</button>
+                >{t('Delete member')}</button>
               )}
             />
           </section>

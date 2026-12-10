@@ -1,0 +1,17 @@
+{
+  "OK": "Aceptar",
+  "Notice": "Aviso",
+  "Confirm": "Confirmar",
+  "Cancel": "Cancelar",
+  "Input": "Entrada",
+  "Create": "Crear",
+  "Start": "Iniciar",
+  "Stop": "Detener",
+  "Restart": "Reiniciar",
+  "Delete": "Eliminar",
+  "No daemon connection.": "Sin conexión con el daemon.",
+  "The daemon does not know this job (or has no /jobs surface yet).": "El daemon no conoce este trabajo (o aún no tiene la interfaz /jobs).",
+  "A job with that id already exists — pick another name.": "Ya existe un trabajo con ese id: elige otro nombre.",
+  "{action} failed ({status}). {detail}": "{action} ha fallado ({status}). {detail}",
+  "Looking for the daemon on {ports}…": "Buscando el daemon en {ports}…"
+}

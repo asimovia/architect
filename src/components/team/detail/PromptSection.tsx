@@ -12,6 +12,7 @@ import { Markdown } from '~/components/ui/Markdown';
 import { TabButton } from '~/components/ui/TabButton';
 import { SectionSaveButton } from '~/components/ui/SectionSaveButton';
 import type { ProjectFields } from '~/lib/daemon-client';
+import { t } from '~/lib/i18n';
 
 const PREVIEW_PROSE =
   'prose prose-sm prose-invert max-w-none bg-[#020617] border border-gray-700/40 rounded px-3 py-2 text-[13px] text-gray-200 min-h-[20rem] overflow-y-auto [&_h1]:text-[15px] [&_h2]:text-[13px] [&_h2]:font-semibold [&_p]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-0.5 [&_code]:font-mono [&_code]:text-[11px] [&_code]:text-emerald-300/90 [&_code]:bg-gray-900/60 [&_code]:px-1 [&_code]:rounded [&_a]:text-sky-300 [&_a]:underline';
@@ -20,21 +21,21 @@ export function PromptSection(props: {
   prompt: string;
   onPrompt: (v: string) => void;
   tab: 'edit' | 'preview';
-  onTab: (t: 'edit' | 'preview') => void;
+  onTab: (tab: 'edit' | 'preview') => void;
   saving: boolean;
   onSave: (fields: ProjectFields) => void;
 }) {
   return (
     <section class="space-y-2">
       <div class="flex items-center justify-between">
-        <h3 class="font-mono text-[10px] uppercase tracking-[0.14em] text-gray-500">Init prompt</h3>
+        <h3 class="font-mono text-[10px] uppercase tracking-[0.14em] text-gray-500">{t('Init prompt')}</h3>
         <div class="flex items-center gap-1.5">
           <div class="flex items-center gap-0.5">
             <TabButton tone="accent" active={props.tab === 'edit'} onClick={() => props.onTab('edit')}>
-              Edit
+              {t('Edit')}
             </TabButton>
             <TabButton tone="accent" active={props.tab === 'preview'} onClick={() => props.onTab('preview')}>
-              Preview
+              {t('Preview')}
             </TabButton>
           </div>
           <SectionSaveButton saving={props.saving} onClick={() => props.onSave({ body: props.prompt })} />

@@ -26,6 +26,7 @@ import { chatStore } from '~/state/chat';
 import { isLongRunningWork, progressLabel, workSummary } from '~/lib/turn-progress';
 import { ensureMarked } from '~/lib/cdn-loaders';
 import { colorizeInlineCodeInHtml } from '~/lib/code-colorize';
+import { t } from '~/lib/i18n';
 
 /**
  * V86p/2026-06-12 — live streaming window, ~6 lines at 12px/1.55. The
@@ -38,42 +39,42 @@ const STREAM_TAIL_HEIGHT_PX = 112;
 const VERB_ROTATE_MS = 1800;
 
 const THINKING_VERBS = [
-  'Thinking',
-  'Working',
-  'Researching',
-  'Planning',
-  'Generating response',
-  'Processing',
-  'Reading the briefing',
-  'Loading context',
-  'Consulting role memory',
-  'Cross-referencing',
-  'Reviewing the roadmap',
-  'Parsing the task',
-  'Checking dependencies',
-  'Inspecting the cluster state',
-  'Reading the code',
-  'Composing reply',
-  'Mapping the modules',
-  'Choosing the right sub-agent',
-  'Drafting a plan',
-  'Coordinating agents',
-  'Calling a tool',
-  'Verifying the result',
-  'Splitting the work',
-  'Identifying the scope',
-  'Recapping progress',
-  'Resolving references',
-  'Cross-checking facts',
-  'Stitching the answer',
-  'Watching the worker',
-  'Asking the daemon',
-  'Polling for changes',
-  'Reviewing the diff',
-  'Picking next step',
-  'Drafting a summary',
-  'Catching its breath',
-  'Almost there',
+  t('Thinking'),
+  t('Working'),
+  t('Researching'),
+  t('Planning'),
+  t('Generating response'),
+  t('Processing'),
+  t('Reading the briefing'),
+  t('Loading context'),
+  t('Consulting role memory'),
+  t('Cross-referencing'),
+  t('Reviewing the roadmap'),
+  t('Parsing the task'),
+  t('Checking dependencies'),
+  t('Inspecting the cluster state'),
+  t('Reading the code'),
+  t('Composing reply'),
+  t('Mapping the modules'),
+  t('Choosing the right sub-agent'),
+  t('Drafting a plan'),
+  t('Coordinating agents'),
+  t('Calling a tool'),
+  t('Verifying the result'),
+  t('Splitting the work'),
+  t('Identifying the scope'),
+  t('Recapping progress'),
+  t('Resolving references'),
+  t('Cross-checking facts'),
+  t('Stitching the answer'),
+  t('Watching the worker'),
+  t('Asking the daemon'),
+  t('Polling for changes'),
+  t('Reviewing the diff'),
+  t('Picking next step'),
+  t('Drafting a summary'),
+  t('Catching its breath'),
+  t('Almost there'),
 ] as const;
 
 /** Index into THINKING_VERBS, advancing on its own interval. */
@@ -144,9 +145,9 @@ function ActivityLine(props: { label: string; longWork: boolean }) {
       <Show when={props.longWork}>
         <span
           class="text-[10px] text-gray-500 flex-shrink-0"
-          title="Long-running work is expected. The daemon only cancels a turn that produces no output AND burns no CPU for 20 minutes — not one that takes a long time."
+          title={t('Long-running work is expected. The daemon only cancels a turn that produces no output AND burns no CPU for 20 minutes — not one that takes a long time.')}
         >
-          · working, not stuck
+          · {t('working, not stuck')}
         </span>
       </Show>
     </span>
@@ -187,7 +188,7 @@ export function StreamingIdleHint(props: { conv: string }) {
         </Show>
       </div>
       <Show when={summary()}>
-        {(t) => <span class="pl-[14px] font-mono text-[11px] text-gray-500 truncate">{t()}</span>}
+        {(s) => <span class="pl-[14px] font-mono text-[11px] text-gray-500 truncate">{s()}</span>}
       </Show>
     </div>
   );
@@ -217,7 +218,7 @@ export function ThinkingPlaceholder(props: { conv?: string } = {}) {
       </div>
       {/* BT-20 — what it has done so far, in one faded line. */}
       <Show when={summary()}>
-        {(t) => <span class="pl-[18px] font-mono text-[11px] text-gray-500 truncate">{t()}</span>}
+        {(s) => <span class="pl-[18px] font-mono text-[11px] text-gray-500 truncate">{s()}</span>}
       </Show>
     </div>
   );
@@ -236,16 +237,16 @@ export function ThinkingPlaceholder(props: { conv?: string } = {}) {
 export function StreamingTail(props: { text: string }) {
   const [html, setHtml] = createSignal<string>('');
   createEffect(() => {
-    const t = props.text;
+    const text = props.text;
     void ensureMarked().then((m) => {
       try {
-        setHtml(colorizeInlineCodeInHtml(m.parse(t, { gfm: true })));
+        setHtml(colorizeInlineCodeInHtml(m.parse(text, { gfm: true })));
       } catch {
         // marked does not throw on valid input; if a mid-stream token
         // trips an edge case, fall back to the raw text.
-        setHtml(t);
+        setHtml(text);
       }
-    }).catch(() => setHtml(t));
+    }).catch(() => setHtml(text));
   });
   const mask = 'linear-gradient(to bottom, transparent 0, rgba(0,0,0,0.4) 12px, #000 28px)';
   return (

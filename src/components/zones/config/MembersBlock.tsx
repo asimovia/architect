@@ -3,6 +3,7 @@ import { daemonStore } from '~/state/daemon';
 import { mcAlert } from '~/lib/modal';
 import { log } from '~/lib/log';
 import { Block, Btn } from './atoms';
+import { t } from '~/lib/i18n';
 
 interface AdmissionEntry { id: string; identity?: string; hostname?: string; requested_at?: string }
 
@@ -27,7 +28,7 @@ export function MembersBlock() {
     }
     // 501 is the daemon saying "this flow isn't implemented here" — a
     // capability gap to explain, not a failure to alarm about.
-    if (r.status === 501) { setStub('Admission flow not implemented yet on this daemon.'); return; }
+    if (r.status === 501) { setStub(t('Admission flow not implemented yet on this daemon.')); return; }
     setStub(`/admission/list → ${r.status}`);
     log.warn('admission refresh', { status: r.status });
   }
@@ -36,7 +37,7 @@ export function MembersBlock() {
     const c = daemonStore.state.client;
     if (!c) return;
     const r = await c.admissionDecide(action, id);
-    if (!r.ok) { void mcAlert(`${action} failed: ${r.status}`, { title: 'Error' }); return; }
+    if (!r.ok) { void mcAlert(action === 'approve' ? t('approve failed: {status}', { status: r.status }) : t('reject failed: {status}', { status: r.status }), { title: t('Error') }); return; }
     void refresh();
   }
 
@@ -53,9 +54,9 @@ export function MembersBlock() {
   });
 
   return (
-    <Block title="Members & admission" subtitle="Approve / reject device join requests.">
+    <Block title={t('Members & admission')} subtitle={t('Approve / reject device join requests.')}>
       <Show when={stub()}><p class="text-[12px] text-gray-500 leading-relaxed">{stub()}</p></Show>
-      <Show when={!stub() && pending().length === 0}><p class="text-[12px] text-gray-600">No pending admission requests.</p></Show>
+      <Show when={!stub() && pending().length === 0}><p class="text-[12px] text-gray-600">{t('No pending admission requests.')}</p></Show>
       <Show when={!stub() && pending().length > 0}>
         <ul class="space-y-2">
           <For each={pending()}>{(e) => (
@@ -64,8 +65,8 @@ export function MembersBlock() {
                 <p class="text-[12px] text-gray-200 font-mono truncate">{e.identity ?? e.id}</p>
                 <p class="text-[11px] text-gray-600 truncate">{e.hostname ?? ''} · {e.requested_at ?? ''}</p>
               </div>
-              <Btn onClick={() => decide(e.id, 'approve')}>approve</Btn>
-              <Btn onClick={() => decide(e.id, 'reject')} danger>reject</Btn>
+              <Btn onClick={() => decide(e.id, 'approve')}>{t('approve')}</Btn>
+              <Btn onClick={() => decide(e.id, 'reject')} danger>{t('reject')}</Btn>
             </li>
           )}</For>
         </ul>

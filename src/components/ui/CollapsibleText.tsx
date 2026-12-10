@@ -20,6 +20,7 @@ import { ensureMarked } from '~/lib/cdn-loaders';
 import { colorizeInlineCodeInHtml } from '~/lib/code-colorize';
 import { enhanceCodeBlocks } from '~/lib/enhance-code-blocks';
 import { log } from '~/lib/log';
+import { t } from '~/lib/i18n';
 
 /**
  * V107.35 — collapse threshold in px, ~8 lines at body line-height. The
@@ -49,12 +50,12 @@ export function CollapsibleText(props: {
   const [html, setHtml] = createSignal<string | null>(null);
 
   createEffect(() => {
-    const t = props.text;
+    const text = props.text;
     if (!props.markdown) { setHtml(null); return; }
     // ensureMarked is CDN-loaded; cached after the first call.
     void ensureMarked().then((m) => {
       try {
-        setHtml(colorizeInlineCodeInHtml(m.parse(t, { gfm: true })));
+        setHtml(colorizeInlineCodeInHtml(m.parse(text, { gfm: true })));
       } catch (e) {
         log.warn('chat marked render failed', e instanceof Error ? e.message : String(e));
         setHtml(null);
@@ -142,7 +143,7 @@ export function CollapsibleText(props: {
           onClick={(e) => { e.stopPropagation(); setExpanded(!expanded()); }}
           class="mt-1.5 self-start text-[10px] font-mono uppercase tracking-wider text-emerald-300/70 hover:text-emerald-200 transition-colors"
         >
-          {expanded() ? '— show less' : '+ show more'}
+          {expanded() ? t('— show less') : t('+ show more')}
         </button>
       </Show>
     </>

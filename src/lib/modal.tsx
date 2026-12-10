@@ -1,5 +1,6 @@
 import { For, JSX, createSignal } from 'solid-js';
 import { Modal, ModalButton } from '../components/Modal';
+import { t } from '~/lib/i18n';
 
 type ModalSpec = {
   key: number;
@@ -31,7 +32,7 @@ export function mcModal(opts: McModalOpts): Promise<string | null> {
       title: opts.title,
       subtitle: opts.subtitle,
       body: opts.body,
-      buttons: opts.buttons ?? [{ id: 'ok', label: 'OK', primary: true }],
+      buttons: opts.buttons ?? [{ id: 'ok', label: t('OK'), primary: true }],
       floating: opts.floating,
       onMount: opts.onMount,
       resolve,
@@ -52,10 +53,10 @@ export function mcAlert(
   opts: { title?: string; subtitle?: string; okLabel?: string } = {},
 ): Promise<string | null> {
   return mcModal({
-    title: opts.title ?? 'Notice',
+    title: opts.title ?? t('Notice'),
     subtitle: opts.subtitle,
     body: `<p class="leading-relaxed whitespace-pre-line">${esc(message)}</p>`,
-    buttons: [{ id: 'ok', label: opts.okLabel ?? 'OK', primary: true }],
+    buttons: [{ id: 'ok', label: opts.okLabel ?? t('OK'), primary: true }],
   });
 }
 
@@ -64,13 +65,13 @@ export async function mcConfirm(
   opts: { title?: string; okLabel?: string; cancelLabel?: string; danger?: boolean } = {},
 ): Promise<boolean> {
   const id = await mcModal({
-    title: opts.title ?? 'Confirm',
+    title: opts.title ?? t('Confirm'),
     body: `<p class="leading-relaxed whitespace-pre-line">${esc(message)}</p>`,
     buttons: [
-      { id: 'no', label: opts.cancelLabel ?? 'Cancel' },
+      { id: 'no', label: opts.cancelLabel ?? t('Cancel') },
       {
         id: 'yes',
-        label: opts.okLabel ?? 'Confirm',
+        label: opts.okLabel ?? t('Confirm'),
         primary: !opts.danger,
         danger: opts.danger,
       },
@@ -91,15 +92,15 @@ export async function mcPromptText(
 ): Promise<string | null> {
   let value: string | null = null;
   const id = await mcModal({
-    title: opts.title ?? 'Input',
+    title: opts.title ?? t('Input'),
     body: `
       <div class="space-y-2">
         <p class="leading-relaxed">${esc(message)}</p>
         <input id="mc-prompt-input" type="${opts.password ? 'password' : 'text'}" class="w-full bg-gray-950 border border-gray-800 rounded-md px-3 py-2 text-[13px] font-mono focus:outline-none focus:border-emerald-500/40" placeholder="${esc(opts.placeholder ?? '')}" value="${esc(opts.default ?? '')}">
       </div>`,
     buttons: [
-      { id: 'cancel', label: 'Cancel' },
-      { id: 'ok', label: opts.okLabel ?? 'OK', primary: true },
+      { id: 'cancel', label: t('Cancel') },
+      { id: 'ok', label: opts.okLabel ?? t('OK'), primary: true },
     ],
     onMount: (bodyEl, close) => {
       const inp = bodyEl.querySelector<HTMLInputElement>('#mc-prompt-input');

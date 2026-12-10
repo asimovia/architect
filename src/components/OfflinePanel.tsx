@@ -34,6 +34,7 @@ import {
   cdCommandOrNull,
   startCommand as buildStartCommand,
 } from '~/lib/start-command';
+import { t } from '~/lib/i18n';
 
 const WATCH_INTERVAL_MS = 2000;
 const WATCH_TIMEOUT_MS = 800;
@@ -147,7 +148,7 @@ function PanelBody(props: { sel: OfflineSelection; repoPath: string | null }): J
   const agentPrompt = (): string => buildAgentPrompt(target());
 
   const cluster = (): string =>
-    props.sel.cluster_name ?? props.sel.display ?? `port ${props.sel.port}`;
+    props.sel.cluster_name ?? props.sel.display ?? t('port {port}', { port: props.sel.port });
   // 'lost' = a previously-live connection dropped → frame as reconnecting
   // (auto, nothing for the operator to do) vs boot-time "waiting".
   const reconnecting = (): boolean => props.sel.reason === 'lost';
@@ -158,7 +159,7 @@ function PanelBody(props: { sel: OfflineSelection; repoPath: string | null }): J
         <header class="mb-6">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gray-500/10 border border-gray-500/40 text-gray-300 text-xs font-medium mb-4">
             <span class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-pulse-soft" />
-            <Show when={diagnose() === 'tls-missing'} fallback={reconnecting() ? 'Reconnecting' : 'Daemon offline'}>TLS bundle missing</Show>
+            <Show when={diagnose() === 'tls-missing'} fallback={reconnecting() ? t('Reconnecting') : t('Daemon offline')}>{t('TLS bundle missing')}</Show>
           </div>
           <h1 class="text-2xl md:text-3xl font-semibold tracking-tight mb-2">
             <Show
@@ -166,13 +167,13 @@ function PanelBody(props: { sel: OfflineSelection; repoPath: string | null }): J
               fallback={
                 <Show
                   when={reconnecting()}
-                  fallback={<>Esperando a <span class="font-mono text-gray-100">{cluster()}</span></>}
+                  fallback={<>{t('Waiting for')} <span class="font-mono text-gray-100">{cluster()}</span></>}
                 >
-                  Reconectando a <span class="font-mono text-gray-100">{cluster()}</span>
+                  {t('Reconnecting to')} <span class="font-mono text-gray-100">{cluster()}</span>
                 </Show>
               }
             >
-              Reparando <span class="font-mono text-gray-100">{cluster()}</span>
+              {t('Repairing')} <span class="font-mono text-gray-100">{cluster()}</span>
             </Show>
           </h1>
           <p class="text-gray-400 leading-relaxed text-sm">
@@ -182,18 +183,16 @@ function PanelBody(props: { sel: OfflineSelection; repoPath: string | null }): J
                 <Show
                   when={reconnecting()}
                   fallback={<>
-                    The daemon on <span class="font-mono text-gray-300">:{props.sel.port}</span> isn't
-                    responding. The cockpit reconnects the moment <code class="font-mono text-gray-300">/health</code> answers.
+                    {t('The daemon on')} <span class="font-mono text-gray-300">:{props.sel.port}</span> {t("isn't responding. The cockpit reconnects the moment")} <code class="font-mono text-gray-300">/health</code> {t('answers.')}
                   </>}
                 >
-                  We lost the connection to the daemon on <span class="font-mono text-gray-300">:{props.sel.port}</span>.
-                  Retrying automatically — it will resume as soon as it responds, no action needed.
-                  Your other projects are still available in the left sidebar.
+                  {t('We lost the connection to the daemon on')} <span class="font-mono text-gray-300">:{props.sel.port}</span>.{' '}
+                  {t('Retrying automatically — it will resume as soon as it responds, no action needed. Your other projects are still available in the left sidebar.')}
                 </Show>
               }
             >
-              Something is bound to <span class="font-mono text-gray-300">:{props.sel.port}</span>{' '}
-              but it's serving plain HTTP. The cockpit speaks HTTPS only — sync the TLS bundle and restart.
+              {t('Something is bound to')} <span class="font-mono text-gray-300">:{props.sel.port}</span>{' '}
+              {t("but it's serving plain HTTP. The cockpit speaks HTTPS only — sync the TLS bundle and restart.")}
             </Show>
           </p>
         </header>
@@ -202,23 +201,22 @@ function PanelBody(props: { sel: OfflineSelection; repoPath: string | null }): J
           <div class="flex items-center gap-3 text-gray-200 text-sm">
             <span class="inline-block w-4 h-4 rounded-full border-2 border-gray-500/40 border-t-gray-200 animate-spin" />
             <span>
-              Watching <code class="font-mono text-gray-300">/health</code> on{' '}
-              <span class="font-mono text-gray-300">:{props.sel.port}</span> — {elapsedSec()}s elapsed
+              {t('Watching')} <code class="font-mono text-gray-300">/health</code> {t('on')}{' '}
+              <span class="font-mono text-gray-300">:{props.sel.port}</span> — {t('{n}s elapsed', { n: elapsedSec() })}
             </span>
           </div>
 
           <Show when={stuck()}>
             <div class="mt-5 pt-5 border-t border-gray-800 space-y-3">
               <p class="text-gray-400 text-xs leading-relaxed">
-                Looks like the daemon isn't coming back on its own. Pick one of these — the watcher
-                keeps running, so the panel vanishes as soon as <code class="font-mono">/health</code> answers.
+                {t("Looks like the daemon isn't coming back on its own. Pick one of these — the watcher keeps running, so the panel vanishes as soon as")} <code class="font-mono">/health</code> {t('answers.')}
               </p>
               <div class="flex gap-2">
                 <ModeButton active={mode() === 'self'} onClick={() => setMode(mode() === 'self' ? null : 'self')}>
-                  I'll start it myself
+                  {t("I'll start it myself")}
                 </ModeButton>
                 <ModeButton active={mode() === 'agent'} onClick={() => setMode(mode() === 'agent' ? null : 'agent')}>
-                  Hand it to my Claude Code
+                  {t('Hand it to my Claude Code')}
                 </ModeButton>
               </div>
 
@@ -233,7 +231,7 @@ function PanelBody(props: { sel: OfflineSelection; repoPath: string | null }): J
               </Show>
 
               <Show when={mode() === 'agent'}>
-                <CommandBlock multiline label="Paste this into Claude Code / Cursor / Cline">
+                <CommandBlock multiline label={t('Paste this into Claude Code / Cursor / Cline')}>
                   {agentPrompt()}
                 </CommandBlock>
               </Show>
@@ -242,7 +240,7 @@ function PanelBody(props: { sel: OfflineSelection; repoPath: string | null }): J
         </section>
 
         <p class="text-gray-500 text-[11px] leading-relaxed mt-4 text-center">
-          Project gone for good? Use the trash icon on the rail row to forget it.
+          {t('Project gone for good? Use the trash icon on the rail row to forget it.')}
         </p>
       </div>
     </section>
@@ -274,12 +272,12 @@ function ManualSteps(props: {
 }): JSX.Element {
   const steps = (): Array<{ label: string; code: string | null }> => {
     const out: Array<{ label: string; code: string | null }> = [];
-    out.push({ label: 'Open a terminal in the project folder', code: props.cdCommand });
+    out.push({ label: t('Open a terminal in the project folder'), code: props.cdCommand });
     if (props.tlsMissing) {
-      out.push({ label: 'Shut down the half-broken daemon', code: props.shutdownCommand });
-      out.push({ label: 'Sync daemon.py + TLS bundle', code: props.syncCommand });
+      out.push({ label: t('Shut down the half-broken daemon'), code: props.shutdownCommand });
+      out.push({ label: t('Sync daemon.py + TLS bundle'), code: props.syncCommand });
     }
-    out.push({ label: props.tlsMissing ? 'Start the daemon again' : 'Start the daemon', code: props.startCommand });
+    out.push({ label: props.tlsMissing ? t('Start the daemon again') : t('Start the daemon'), code: props.startCommand });
     return out;
   };
   return (

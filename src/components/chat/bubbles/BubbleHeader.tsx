@@ -15,6 +15,7 @@
 
 import { Show } from 'solid-js';
 import { formatBubbleTs } from './format';
+import { t } from '~/lib/i18n';
 
 export function BubbleHeader(props: {
   primary: string;
@@ -70,10 +71,10 @@ export function BubbleHeader(props: {
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); props.onStop?.(); }}
-          title="Stop this turn"
+          title={t('Stop this turn')}
           class="flex-shrink-0 font-mono text-[10px] uppercase tracking-wider text-red-300/70 hover:text-red-200 border border-red-500/25 hover:border-red-500/55 rounded px-1.5 py-0.5 transition-colors leading-none"
         >
-          ■ stop
+          ■ {t('stop')}
         </button>
       </Show>
     </div>

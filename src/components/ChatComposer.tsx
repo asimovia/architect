@@ -28,6 +28,7 @@ import { fitAttached, shrinkImage } from '~/lib/image-shrink';
 import type { ChatQueueItem } from '~/lib/daemon-client';
 import StopButton from '~/components/chat/strip/StopButton';
 import AttachmentGrid from '~/components/chat/bubbles/AttachmentGrid';
+import { t } from '~/lib/i18n';
 
 const ACCEPT = 'image/*,.md,.txt,.pdf,.json,.yaml,.yml,.csv,.log';
 const MAX_IMAGES = 6;
@@ -122,7 +123,7 @@ export default function ChatComposer(props: {
     // put them back in the box and say so.
     if (res.ok && queuedImgs.length > (res.data.item?.attachments?.length ?? 0)) {
       setImgs(pending);
-      setNotice('The images were not queued — the daemon has not updated yet. They are back in the box: send them now, or queue them again after the update.');
+      setNotice(t('The images were not queued — the daemon has not updated yet. They are back in the box: send them now, or queue them again after the update.'));
     }
     if (!res.ok) {
       setDraft(text); setImgs(pending); grow();
@@ -304,7 +305,7 @@ export default function ChatComposer(props: {
       <div class="flex gap-2 items-stretch">
         <textarea
           ref={taEl} value={draft()} rows="3" disabled={sending()}
-          placeholder={props.placeholder ?? 'Reply…'}
+          placeholder={props.placeholder ?? t('Reply…')}
           onInput={(e) => { setDraft(e.currentTarget.value); grow(); }}
           onKeyDown={onKey} onPaste={onPaste}
           class="flex-1 bg-gray-950 border border-gray-600/70 rounded-md px-3 py-2 text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-emerald-500/70 disabled:opacity-60 resize-none"
@@ -317,7 +318,7 @@ export default function ChatComposer(props: {
             bounds without overflowing — `gap-1` distributes the
             three icons evenly. */}
         <div class="flex flex-col flex-shrink-0 py-0.5 gap-1">
-          <button type="button" title="Send (Cmd/Ctrl+Enter)" onClick={() => void send()}
+          <button type="button" title={t('Send (Cmd/Ctrl+Enter)')} onClick={() => void send()}
             disabled={sending() || (!draft().trim() && imgs().length === 0 && docs().length === 0)}
             class="inline-flex items-center justify-center w-8 h-8 rounded text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent">
             <Show
@@ -340,7 +341,7 @@ export default function ChatComposer(props: {
               as send, but POSTs to the queue endpoint instead of
               dispatch. Standard v16. */}
           <Show when={showQueueBtn()}>
-            <button type="button" title="Queue for after current turn" onClick={() => void enqueue()}
+            <button type="button" title={t('Queue for after current turn')} onClick={() => void enqueue()}
               disabled={sending() || (!draft().trim() && imgs().length === 0)}
               class="inline-flex items-center justify-center w-8 h-8 rounded text-sky-300 hover:text-sky-200 hover:bg-sky-500/10 transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent">
               {/* Clock icon. */}
@@ -350,7 +351,7 @@ export default function ChatComposer(props: {
               </svg>
             </button>
           </Show>
-          <button type="button" title="Attach images or docs" onClick={() => fileEl?.click()}
+          <button type="button" title={t('Attach images or docs')} onClick={() => fileEl?.click()}
             class="inline-flex items-center justify-center w-8 h-8 rounded text-gray-400 hover:text-gray-200 hover:bg-gray-800/60 transition-colors">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" />
@@ -445,16 +446,16 @@ function QueuePanel(props: {
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
           <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" stroke-linecap="round" />
         </svg>
-        <span>Queue · {props.items.length} waiting</span>
+        <span>{t('Queue · {n} waiting', { n: props.items.length })}</span>
         <Show when={!collapsed()}>
-          <span class="text-gray-500 normal-case tracking-normal font-sans">— runs after the current turn</span>
+          <span class="text-gray-500 normal-case tracking-normal font-sans">{t('— runs after the current turn')}</span>
         </Show>
         <button
           type="button"
           onClick={() => setCollapsed((c) => !c)}
           class="ml-auto text-gray-500 hover:text-sky-300 px-1.5 py-0.5 leading-none rounded hover:bg-gray-900/60"
-          title={collapsed() ? 'Expand queue' : 'Collapse queue'}
-          aria-label={collapsed() ? 'expand queue' : 'collapse queue'}
+          title={collapsed() ? t('Expand queue') : t('Collapse queue')}
+          aria-label={collapsed() ? t('expand queue') : t('collapse queue')}
           aria-expanded={!collapsed()}
         >
           {/* ▾ collapsed → click to expand (chevron points down toward list)
@@ -479,8 +480,8 @@ function QueuePanel(props: {
               {/* Drag handle — the operator's grab affordance. */}
               <span
                 class="select-none flex-shrink-0 mt-0.5 cursor-grab active:cursor-grabbing text-gray-600 hover:text-gray-300 font-mono leading-none text-[12px] px-1"
-                title="Drag to reorder"
-                aria-label="reorder"
+                title={t('Drag to reorder')}
+                aria-label={t('reorder')}
               >⋮⋮</span>
               <span class="font-mono text-[9px] text-gray-600 mt-1 w-4 text-right flex-shrink-0">{i() + 1}</span>
               <Show
@@ -491,7 +492,7 @@ function QueuePanel(props: {
                       type="button"
                       onClick={() => beginEdit(it)}
                       class="w-full text-left text-gray-300 hover:text-gray-100 leading-snug break-words min-w-0"
-                      title="Click to edit"
+                      title={t('Click to edit')}
                     >
                       {it.text}
                     </button>
@@ -516,10 +517,10 @@ function QueuePanel(props: {
                 />
               </Show>
               <Show when={it.status === 'sending'}>
-                <span class="text-[10px] font-mono text-amber-300 flex-shrink-0 mt-1">sending…</span>
+                <span class="text-[10px] font-mono text-amber-300 flex-shrink-0 mt-1">{t('sending…')}</span>
               </Show>
               <Show when={it.status === 'failed'}>
-                <span class="text-[10px] font-mono text-red-300 flex-shrink-0 mt-1" title={it.failed_reason ?? 'dispatch failed'}>failed</span>
+                <span class="text-[10px] font-mono text-red-300 flex-shrink-0 mt-1" title={it.failed_reason ?? t('dispatch failed')}>{t('failed')}</span>
               </Show>
               {/* 2026-06-10 case 2 — explicit per-item controls. The
                *  drag handle on the left still works for power users;
@@ -534,8 +535,8 @@ function QueuePanel(props: {
                   onClick={() => props.onMove(it.id, Math.max(0, i() - 1))}
                   disabled={i() === 0}
                   class="text-gray-500 hover:text-sky-300 disabled:opacity-30 disabled:cursor-not-allowed px-1 py-0.5 leading-none"
-                  title="Move up"
-                  aria-label="move up"
+                  title={t('Move up')}
+                  aria-label={t('move up')}
                 >
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 19V5M5 12l7-7 7 7" />
@@ -546,8 +547,8 @@ function QueuePanel(props: {
                   onClick={() => props.onMove(it.id, Math.min(props.items.length - 1, i() + 1))}
                   disabled={i() === props.items.length - 1}
                   class="text-gray-500 hover:text-sky-300 disabled:opacity-30 disabled:cursor-not-allowed px-1 py-0.5 leading-none"
-                  title="Move down"
-                  aria-label="move down"
+                  title={t('Move down')}
+                  aria-label={t('move down')}
                 >
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 5v14M5 12l7 7 7-7" />
@@ -557,8 +558,8 @@ function QueuePanel(props: {
                   type="button"
                   onClick={() => beginEdit(it)}
                   class="text-gray-500 hover:text-amber-300 px-1 py-0.5 leading-none"
-                  title="Edit"
-                  aria-label="edit"
+                  title={t('Edit')}
+                  aria-label={t('edit')}
                 >
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 20h9M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
@@ -568,8 +569,8 @@ function QueuePanel(props: {
                   type="button"
                   onClick={() => props.onDelete(it.id)}
                   class="text-gray-500 hover:text-red-300 px-1 py-0.5 leading-none"
-                  title="Remove from queue"
-                  aria-label="delete"
+                  title={t('Remove from queue')}
+                  aria-label={t('delete')}
                 >
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M18 6L6 18M6 6l12 12" />

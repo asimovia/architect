@@ -10,15 +10,16 @@
 
 import { For, Show } from 'solid-js';
 import { TabButton } from '~/components/ui/TabButton';
+import { t } from '~/lib/i18n';
 
 export type VisibilityFilter = 'active' | 'backlog' | 'archived' | 'queue';
 
 // AX24 — the 'all' (everything) chip was removed: it duplicated search +
 // per-status views without answering a real question. Order: active · backlog · archived.
 const VISIBILITY_FILTERS: { id: VisibilityFilter; label: string; title: string }[] = [
-  { id: 'active',   label: 'active',   title: 'Initiatives in flight or up next — the operative roadmap' },
-  { id: 'backlog',  label: 'backlog',  title: 'Ideas parked outside the active roadmap' },
-  { id: 'archived', label: 'archived', title: 'Initiatives the operator manually archived' },
+  { id: 'active',   label: t('active'),   title: t('Initiatives in flight or up next — the operative roadmap') },
+  { id: 'backlog',  label: t('backlog'),  title: t('Ideas parked outside the active roadmap') },
+  { id: 'archived', label: t('archived'), title: t('Initiatives the operator manually archived') },
 ];
 
 export function RoadmapFilters(props: {
@@ -37,11 +38,11 @@ export function RoadmapFilters(props: {
           tone="info"
           active={props.visibility === 'queue'}
           onClick={() => props.onVisibility('queue')}
-          title="Execution queue — stories queued or running now"
+          title={t('Execution queue — stories queued or running now')}
           class="inline-flex items-center gap-1.5"
         >
           <>
-            queue
+            {t('queue')}
             <Show when={props.queueCount > 0}>
               <span class="rt-queue-count">{props.queueCount}</span>
             </Show>
@@ -71,8 +72,8 @@ export function RoadmapFilters(props: {
           type="button"
           onClick={() => props.onExpandAll()}
           class="rt-expand-btn"
-          title="Expand all stories and tasks — read everything at a glance"
-          aria-label="Expand all"
+          title={t('Expand all stories and tasks — read everything at a glance')}
+          aria-label={t('Expand all')}
         >
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none"
             stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -84,8 +85,8 @@ export function RoadmapFilters(props: {
           type="button"
           onClick={() => props.onCollapseAll()}
           class="rt-expand-btn"
-          title="Collapse all stories and tasks"
-          aria-label="Collapse all"
+          title={t('Collapse all stories and tasks')}
+          aria-label={t('Collapse all')}
         >
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none"
             stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -97,7 +98,7 @@ export function RoadmapFilters(props: {
 
       <input
         type="text"
-        placeholder="Filter…"
+        placeholder={t('Filter…')}
         value={props.query}
         onInput={(e) => props.onQuery((e.currentTarget as HTMLInputElement).value)}
         class="initiatives-filter-input bg-gray-800/70 border border-gray-600 rounded-md px-3 py-1 text-xs text-gray-100 placeholder-gray-400 focus:outline-none focus:border-emerald-400 focus:ring-1 focus:ring-emerald-500/40 w-44 min-w-0"

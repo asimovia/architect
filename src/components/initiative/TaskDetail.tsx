@@ -20,6 +20,7 @@ import type { ChatMsg } from '~/state/chat';
 import { CollapsibleText } from '~/components/ui/CollapsibleText';
 import { taskCommits, taskFiles, taskResolution } from '~/lib/task-md';
 import { fullStamp } from '~/lib/format-time';
+import { t } from '~/lib/i18n';
 
 export function TaskDetail(props: { task: TaskRow; archived?: boolean; record: ShownRecord | null }) {
   const conv = createMemo<string | undefined>(() => convForTask(props.task.id));
@@ -62,14 +63,14 @@ export function TaskDetail(props: { task: TaskRow; archived?: boolean; record: S
 
       <Show when={props.archived && resolution()}>
         <div class="rt-arch-block">
-          <span class="rt-arch-label">summary</span>
+          <span class="rt-arch-label">{t('summary')}</span>
           <div class="rt-arch-body"><CollapsibleText text={resolution()} markdown /></div>
         </div>
       </Show>
 
       <Show when={props.archived && (files().length > 0 || commits().length > 0)}>
         <div class="rt-arch-block">
-          <span class="rt-arch-label">{files().length > 0 ? 'files' : 'commits'}</span>
+          <span class="rt-arch-label">{files().length > 0 ? t('files') : t('commits')}</span>
           <div class="rt-arch-files">
             <For each={files().length > 0 ? files() : commits()}>
               {(f) => <code class="rt-arch-file">{f}</code>}

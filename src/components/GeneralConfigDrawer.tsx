@@ -22,6 +22,7 @@
 import { createEffect, onCleanup } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import GeneralConfigPanel from '~/components/GeneralConfigPanel';
+import { t } from '~/lib/i18n';
 
 export default function GeneralConfigDrawer(props: { open: boolean; onClose: () => void }) {
   // Esc-to-close, only while open (listener attached/detached with the flag).
@@ -54,23 +55,22 @@ export default function GeneralConfigDrawer(props: { open: boolean; onClose: () 
           class="absolute right-0 top-0 h-full w-full max-w-2xl bg-black border-l border-gray-800 shadow-2xl flex flex-col transition-transform duration-200 ease-out"
           classList={{ 'translate-x-0': props.open, 'translate-x-full': !props.open }}
           role="dialog"
-          aria-label="General settings"
+          aria-label={t('General settings')}
           aria-modal="true"
         >
           <header class="flex items-start justify-between gap-3 px-4 py-3 border-b border-gray-800 flex-shrink-0">
             <div class="min-w-0">
-              <h2 class="text-[15px] font-semibold text-gray-100">General settings</h2>
+              <h2 class="text-[15px] font-semibold text-gray-100">{t('General settings')}</h2>
               <p class="text-[11px] text-gray-500 mt-0.5 leading-snug">
-                Machine-level — the one shared daemon on this Mac. Applies to
-                every project.
+                {t('Machine-level — the one shared daemon on this Mac. Applies to every project.')}
               </p>
             </div>
             <button
               type="button"
               onClick={props.onClose}
               class="text-gray-400 hover:text-gray-100 px-2 py-1 flex-shrink-0"
-              aria-label="Close (Esc)"
-              title="Close (Esc)"
+              aria-label={t('Close (Esc)')}
+              title={t('Close (Esc)')}
             >✕</button>
           </header>
           <div class="flex-1 min-h-0 overflow-y-auto px-4 py-4">

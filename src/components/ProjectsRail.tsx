@@ -32,6 +32,7 @@ import { PORT_LO, PORT_HI, discoverProjects, scanning, setScanning } from '~/com
 import { rows } from '~/components/projects-rail/rows';
 import { RailFooter } from '~/components/projects-rail/RailFooter';
 import { loadProjectsOrder, applyOrder } from '~/components/projects-rail/order';
+import { t } from '~/lib/i18n';
 
 export { discoverProjects } from '~/components/projects-rail/discovery';
 export { projectsRailScan } from '~/components/projects-rail/discovery';
@@ -157,11 +158,11 @@ export default function ProjectsRail() {
       ref={(el) => (host = el)}
       class="projects-rail"
       data-mode={mode()}
-      aria-label="Open projects on this machine"
+      aria-label={t('Open projects on this machine')}
     >
-      <div class="projects-rail-resize" onPointerDown={onResizeDown} title="Drag to resize" />
+      <div class="projects-rail-resize" onPointerDown={onResizeDown} title={t('Drag to resize')} />
       <div class="projects-rail-head">
-        <span class="projects-rail-title">Projects</span>
+        <span class="projects-rail-title">{t('Projects')}</span>
       </div>
       <div class="projects-rail-list">
         <Show
@@ -169,7 +170,7 @@ export default function ProjectsRail() {
           fallback={
             <Show when={mode() === 'full'}>
               <div class="projects-rail-empty">
-                Can&rsquo;t reach the daemon on :{PORT_LO}–{PORT_HI}. The steps to check it are on the right.
+                {t('Can’t reach the daemon on :{lo}–{hi}. The steps to check it are on the right.', { lo: PORT_LO, hi: PORT_HI })}
               </div>
             </Show>
           }

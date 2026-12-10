@@ -20,7 +20,7 @@
  * project-wide).
  */
 
-import { createMemo, createResource, For, Show } from 'solid-js';
+import { createMemo, createResource, For, Show, type JSX } from 'solid-js';
 import { daemonStore } from '~/state/daemon';
 import { allDocs, projectStore } from '~/state/project';
 import { Markdown } from '~/components/ui/Markdown';
@@ -28,6 +28,15 @@ import { viewStore } from '~/state/view';
 import { useRecord } from '~/lib/use-record';
 import { buildKnowledgeTree, type KnowledgeNode } from '~/lib/knowledge-tree';
 import type { BaseLayer, DocLoad } from '~/lib/daemon-client';
+import { t, LOCALE } from '~/lib/i18n';
+
+/** A translated sentence with markup inside: `{slot}`s become the given nodes. */
+function rich(s: string, slots: Record<string, JSX.Element>): JSX.Element[] {
+  return s.split(/(\{\w+\})/).map((p) => {
+    const m = /^\{(\w+)\}$/.exec(p);
+    return m && m[1] && m[1] in slots ? slots[m[1]] : p;
+  });
+}
 
 interface Props {
   // Accepted for layout compatibility; deliberately unused — knowledge is a
@@ -67,8 +76,8 @@ export default function ContextPanel(_props: Props) {
       <Show when={projectStore.state.snapshot}
         fallback={
           <div class="text-gray-500 text-sm px-4 py-6">
-            <Show when={!daemonStore.state.client} fallback={<>Loading knowledge tree…</>}>
-              No daemon connected.
+            <Show when={!daemonStore.state.client} fallback={<>{t('Loading knowledge tree…')}</>}>
+              {t('No daemon connected.')}
             </Show>
           </div>
         }
@@ -86,11 +95,11 @@ export default function ContextPanel(_props: Props) {
                 <span
                   class="relative z-10 inline-flex items-center justify-center rounded-full border-2 border-emerald-500/80 bg-black text-emerald-400 text-[10px] font-bold leading-none"
                   style={{ width: '18px', height: '18px', 'margin-left': `${HALF - 9}px` }}
-                  title="knowledge root"
+                  title={t('knowledge root')}
                 >
                   C
                 </span>
-                <span class="ml-2 text-[11px] font-mono uppercase tracking-wider text-gray-500">knowledge</span>
+                <span class="ml-2 text-[11px] font-mono uppercase tracking-wider text-gray-500">{t('knowledge')}</span>
               </div>
               <ul class="text-[13px]">
                 <For each={tree()}>
@@ -117,24 +126,24 @@ function BaseBadge(props: { base: BaseLayer | null }) {
     <div class="flex items-center gap-3 px-4 py-2 border-b border-gray-800/60 text-[11px]">
       <span
         class="font-mono px-2 py-0.5 rounded border text-emerald-300 border-emerald-500/30 bg-emerald-500/5"
-        title="What every agent starts from: the map + the pinned bodies"
+        title={t('What every agent starts from: the map + the pinned bodies')}
       >
-        <Show when={props.base} fallback={<>base …</>}>
-          {(b) => <>base {b().chars.toLocaleString()} chars · ~{b().approx_tokens.toLocaleString()} tok</>}
+        <Show when={props.base} fallback={<>{t('base …')}</>}>
+          {(b) => <>{t('base {chars} chars · ~{tokens} tok', { chars: b().chars.toLocaleString(LOCALE), tokens: b().approx_tokens.toLocaleString(LOCALE) })}</>}
         </Show>
       </span>
       <Show when={props.base && props.base.pinned.length > 0}>
         <span class="text-gray-500 font-mono truncate" title={props.base!.pinned.join('\n')}>
-          {props.base!.pinned.length} pinned
+          {t('{n} pinned', { n: props.base!.pinned.length })}
         </span>
       </Show>
       <div class="flex-1" />
-      <span class="flex items-center gap-1.5 text-gray-500" title="Synced live with the daemon">
+      <span class="flex items-center gap-1.5 text-gray-500" title={t('Synced live with the daemon')}>
         <span class="relative flex h-1.5 w-1.5">
           <span class="absolute inline-flex h-full w-full rounded-full bg-emerald-400/60 animate-ping" />
           <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
         </span>
-        live
+        {t('live')}
       </span>
     </div>
   );
@@ -143,9 +152,9 @@ function BaseBadge(props: { base: BaseLayer | null }) {
 function Legend() {
   return (
     <div class="flex items-center gap-4 px-4 py-1.5 border-b border-gray-800/40 text-[10px] text-gray-500">
-      <span class="flex items-center gap-1.5"><Dot load="pinned" />pinned — body on every spawn</span>
-      <span class="flex items-center gap-1.5"><Dot load="skeleton" />skeleton — title + description only</span>
-      <span class="flex items-center gap-1.5"><Dot load="on-demand" />on-demand — fetched when needed</span>
+      <span class="flex items-center gap-1.5"><Dot load="pinned" />{t('pinned — body on every spawn')}</span>
+      <span class="flex items-center gap-1.5"><Dot load="skeleton" />{t('skeleton — title + description only')}</span>
+      <span class="flex items-center gap-1.5"><Dot load="on-demand" />{t('on-demand — fetched when needed')}</span>
     </div>
   );
 }
@@ -162,8 +171,12 @@ function Dot(props: { load: DocLoad }) {
 function EmptyTree() {
   return (
     <div class="text-[12px] text-gray-500 italic px-4 py-3 leading-relaxed">
-      <p class="mb-2">No knowledge tree yet.</p>
-      <p>A doc joins the tree when it carries a <code class="font-mono text-gray-400">node</code> id (and a <code class="font-mono text-gray-400">parent</code> to nest it): <code class="font-mono text-gray-400">meshkore.py set &lt;doc&gt; node=&lt;id&gt; parent=&lt;id&gt; load=skeleton</code>.</p>
+      <p class="mb-2">{t('No knowledge tree yet.')}</p>
+      <p>{rich(t('A doc joins the tree when it carries a {node} id (and a {parent} to nest it): {cmd}.'), {
+        node: <code class="font-mono text-gray-400">node</code>,
+        parent: <code class="font-mono text-gray-400">parent</code>,
+        cmd: <code class="font-mono text-gray-400">meshkore.py set &lt;doc&gt; node=&lt;id&gt; parent=&lt;id&gt; load=skeleton</code>,
+      })}</p>
     </div>
   );
 }
@@ -252,8 +265,8 @@ function TreeNode(props: {
                 ? 'text-emerald-300 bg-emerald-500/10'
                 : 'text-gray-500 bg-gray-900/60 hover:text-emerald-300 hover:bg-emerald-500/10'
           }`}
-          title={hasBody() ? (isBodyOpen() ? 'close content' : 'open content') : ''}
-          aria-label={hasBody() ? (isBodyOpen() ? 'collapse body' : 'open body') : ''}
+          title={hasBody() ? (isBodyOpen() ? t('close content') : t('open content')) : ''}
+          aria-label={hasBody() ? (isBodyOpen() ? t('collapse body') : t('open body')) : ''}
         >
           {hasBody() ? (isBodyOpen() ? '−' : '+') : ''}
         </button>
@@ -269,7 +282,7 @@ function TreeNode(props: {
         {/* token weight (pinned only — that's the spawn cost) */}
         <span class="ml-auto flex items-center gap-1.5 flex-shrink-0 pl-2">
           <Show when={props.node.load === 'pinned' && props.node.chars > 0}>
-            <span class="text-[10px] font-mono text-emerald-400/70" title="body in every agent's base layer">
+            <span class="text-[10px] font-mono text-emerald-400/70" title={t("body in every agent's base layer")}>
               ~{Math.round(props.node.chars / 4)}t
             </span>
           </Show>
@@ -296,17 +309,17 @@ function TreeNode(props: {
         >
           <div class="flex items-center gap-3 px-4 py-2 border-b border-gray-800/60 bg-gray-900/30 text-[10px] text-gray-500">
             <span class="font-mono uppercase tracking-wider text-gray-400">{props.node.title}</span>
-            <Show when={props.node.updated}><span>updated: {props.node.updated}</span></Show>
+            <Show when={props.node.updated}><span>{t('updated: {date}', { date: props.node.updated ?? '' })}</span></Show>
             <span class="ml-auto font-mono text-gray-600">{props.node.load}</span>
           </div>
           <div class="px-4 py-3">
             <Show
               when={!file.loading() || file.record()}
-              fallback={<p class="text-[11px] text-gray-500 italic">loading…</p>}
+              fallback={<p class="text-[11px] text-gray-500 italic">{t('loading…')}</p>}
             >
               <Show
                 when={file.record()}
-                fallback={<p class="text-[11px] text-amber-300/70 italic">couldn't load content</p>}
+                fallback={<p class="text-[11px] text-amber-300/70 italic">{t("couldn't load content")}</p>}
               >
                 <Markdown text={file.body().trim()} class={PROSE} />
               </Show>

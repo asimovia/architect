@@ -38,6 +38,7 @@ import {
   withLiveModel,
   type EngineChoice,
 } from '~/lib/engine-chain';
+import { t } from '~/lib/i18n';
 
 const LABEL_CLASS = 'block font-mono text-[10px] uppercase tracking-[0.14em] text-gray-500 mb-1.5';
 
@@ -84,26 +85,26 @@ export function ClientModelEffortPicker(props: {
       // probe reads false; on a fresh machine every probe reads false.
       disabled: (c.installed === false || c.authConfigured === false) && c.id !== props.value.client,
       note: c.installed === false
-        ? 'not installed on daemon host'
+        ? t('not installed on daemon host')
         : c.authConfigured === false
-          ? 'authentication required or disabled — see ⚙ General settings'
+          ? t('authentication required or disabled — see ⚙ General settings')
           : null,
     }));
     const cur = (props.value.client || '').trim();
     if (!cur || list.some((c) => c.id === cur)) return list;
-    return [...list, { id: cur, label: cur, disabled: false, note: 'not in the daemon catalog' }];
+    return [...list, { id: cur, label: cur, disabled: false, note: t('not in the daemon catalog') }];
   });
   const providerOptions = createMemo<ComboOption[]>(() => {
     const list = clientsStore.providersFor('claude-code').map((p) => ({
       id: p.id,
       label: p.label,
       disabled: !p.available && p.id !== props.value.provider,
-      note: p.requiresKey && !p.available ? 'needs API key — set in Config' : null,
+      note: p.requiresKey && !p.available ? t('needs API key — set in Config') : null,
     }));
     const cur = (props.value.provider || '').trim();
     if (!cur || list.some((p) => p.id === cur)) return list;
     const meta = PROVIDERS.find((p) => p.id === cur);
-    return [...list, { id: cur, label: meta?.label ?? cur, disabled: false, note: 'not reported by the daemon' }];
+    return [...list, { id: cur, label: meta?.label ?? cur, disabled: false, note: t('not reported by the daemon') }];
   });
   const modelOptions = createMemo<ComboOption[]>(() =>
     withLiveModel(modelOptionsFor(props.value.client, props.value.provider, catalog()), props.value.model)
@@ -133,10 +134,10 @@ export function ClientModelEffortPicker(props: {
     <>
       <div>
         <Show when={props.labels}>
-          <label class={LABEL_CLASS}>Client</label>
+          <label class={LABEL_CLASS}>{t('Client')}</label>
         </Show>
         <Combo
-          ariaLabel="Client"
+          ariaLabel={t('Client')}
           value={props.value.client}
           options={clientOptions()}
           onChange={onClientChange}
@@ -149,10 +150,10 @@ export function ClientModelEffortPicker(props: {
       <Show when={isClaude()}>
         <div>
           <label class={props.labels ? LABEL_CLASS : 'block font-mono text-[9px] uppercase tracking-[0.14em] text-gray-600'}>
-            Provider
+            {t('Provider')}
           </label>
           <Combo
-            ariaLabel="Provider"
+            ariaLabel={t('Provider')}
             value={props.value.provider}
             options={providerOptions()}
             onChange={onProviderChange}
@@ -164,22 +165,22 @@ export function ClientModelEffortPicker(props: {
       <div>
         <Show when={props.labels}>
           <label class={LABEL_CLASS}>
-            Model <span class="text-gray-600 normal-case tracking-normal">· required</span>
+            {t('Model')} <span class="text-gray-600 normal-case tracking-normal">· {t('required')}</span>
           </label>
         </Show>
         <Combo
-          ariaLabel="Model"
+          ariaLabel={t('Model')}
           value={props.value.model}
           options={modelOptions()}
           onChange={(id) => props.onChange({ ...props.value, model: id })}
-          placeholder={modelOptions().length ? '—' : 'Loading catalog…'}
+          placeholder={modelOptions().length ? '—' : t('Loading catalog…')}
         />
       </div>
 
       <div>
         <Show when={props.labels}>
           <label class={LABEL_CLASS}>
-            Effort <span class="text-gray-600 normal-case tracking-normal">· reasoning depth</span>
+            {t('Effort')} <span class="text-gray-600 normal-case tracking-normal">· {t('reasoning depth')}</span>
           </label>
         </Show>
         <div class="flex flex-wrap gap-1">

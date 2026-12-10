@@ -12,7 +12,9 @@ import { useTlsDaemon, LOOPBACK_HOSTNAME } from '~/lib/transport';
 import { isDaemonBehind, EXPECTED_DAEMON_VERSION } from '~/lib/version';
 import { cockpitOutdated, latestCockpitBuild, COCKPIT_BUILD, COCKPIT_COMMIT } from '~/lib/cockpit-version';
 import ThemePicker from '~/components/ThemePicker';
+import LangToggle from '~/components/LangToggle';
 import GeneralConfigDrawer from '~/components/GeneralConfigDrawer';
+import { t } from '~/lib/i18n';
 
 const BUILD_VERSION = (import.meta.env.VITE_BUILD_VERSION as string | undefined) ?? 'dev';
 const BUILD_COMMIT  = (import.meta.env.VITE_BUILD_COMMIT  as string | undefined) ?? '';
@@ -30,11 +32,11 @@ function openAboutModal(): void {
   const tls = useTlsDaemon();
   void mcModal({
     title: 'MeshKore Architect',
-    subtitle: 'Operator cockpit for MeshKore clusters',
+    subtitle: t('Operator cockpit for MeshKore clusters'),
     body: () => (
       <div class="flex flex-col gap-3.5 py-2">
         <div class="flex items-center gap-2.5 flex-wrap">
-          <span class="font-mono text-[11px] text-gray-500 tracking-widest uppercase">build</span>
+          <span class="font-mono text-[11px] text-gray-500 tracking-widest uppercase">{t('build')}</span>
           <span class="font-mono text-base text-emerald-400 font-bold">{COCKPIT_BUILD || BUILD_VERSION}</span>
           <span class="font-mono text-[10px] text-gray-600">· {BUILD_VERSION}</span>
           <Show when={BUILD_COMMIT}>
@@ -45,65 +47,65 @@ function openAboutModal(): void {
           </Show>
           {/* The pill's amber half, spelled out: is THIS tab the deployed build? */}
           <span class={`font-mono text-[10px] ${cockpitOutdated() ? 'text-amber-300' : 'text-gray-500'}`}>
-            {cockpitOutdated() ? `· build ${latestCockpitBuild() ?? '?'} is live — reload` : '· up to date'}
+            {cockpitOutdated() ? t('· build {n} is live — reload', { n: latestCockpitBuild() ?? '?' }) : t('· up to date')}
           </span>
         </div>
         <div class="h-px bg-gray-700/30" />
         <div class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-[12px]">
-          <span class="font-mono text-[10px] text-gray-500 uppercase tracking-wider self-center">Cluster</span>
+          <span class="font-mono text-[10px] text-gray-500 uppercase tracking-wider self-center">{t('Cluster')}</span>
           <span class="text-gray-200">{cluster}</span>
           <span class="font-mono text-[10px] text-gray-500 uppercase tracking-wider self-center">Daemon</span>
           <span class="text-gray-200 font-mono text-[11px]">
             {daemonV}
             <span class={`ml-2 ${isDaemonBehind(daemonV) ? 'text-amber-300' : 'text-gray-500'}`}>
-              {isDaemonBehind(daemonV) ? `· behind ${EXPECTED_DAEMON_VERSION}` : '· up to date'}
+              {isDaemonBehind(daemonV) ? t('· behind {v}', { v: EXPECTED_DAEMON_VERSION }) : t('· up to date')}
             </span>
           </span>
-          <span class="font-mono text-[10px] text-gray-500 uppercase tracking-wider self-center">Endpoint</span>
+          <span class="font-mono text-[10px] text-gray-500 uppercase tracking-wider self-center">{t('Endpoint')}</span>
           <span class="text-gray-200 font-mono text-[11px]">
             {port ? `${tls ? `https://${LOOPBACK_HOSTNAME}` : 'http://localhost'}:${port}` : '—'}
           </span>
-          <span class="font-mono text-[10px] text-gray-500 uppercase tracking-wider self-center">TLS mode</span>
+          <span class="font-mono text-[10px] text-gray-500 uppercase tracking-wider self-center">{t('TLS mode')}</span>
           <div class="flex items-center gap-2">
-            <span class={`font-mono text-[11px] ${tls ? 'text-emerald-400' : 'text-gray-400'}`}>{tls ? 'ON · daemon.meshkore.com' : 'off · localhost'}</span>
+            <span class={`font-mono text-[11px] ${tls ? 'text-emerald-400' : 'text-gray-400'}`}>{tls ? t('ON · daemon.meshkore.com') : t('off · localhost')}</span>
             <button type="button"
               class="font-mono text-[9px] uppercase tracking-wider px-2 py-0.5 rounded border border-gray-700 text-gray-400 hover:text-gray-200 hover:border-gray-500"
               onClick={() => toggleTlsAndReload(!tls)}>
-              {tls ? 'switch off' : 'switch on'}
+              {tls ? t('switch off') : t('switch on')}
             </button>
           </div>
         </div>
         <Show when={tls}>
           <div class="text-[11px] text-amber-400/80 leading-relaxed">
-            <strong>Heads-up:</strong> TLS mode points the cockpit at <code class="font-mono">https://{LOOPBACK_HOSTNAME}:&lt;port&gt;</code>. The daemon must serve TLS with a cert for that name. Until that lands in the daemon (task <code class="font-mono">local-tls-subdomain</code>) you'll see TLS-handshake failures instead of mixed-content errors.
+            <strong>{t('Heads-up:')}</strong> {t('TLS mode points the cockpit at')} <code class="font-mono">https://{LOOPBACK_HOSTNAME}:&lt;port&gt;</code>. {t('The daemon must serve TLS with a cert for that name. Until that lands in the daemon (task')} <code class="font-mono">local-tls-subdomain</code>{t(") you'll see TLS-handshake failures instead of mixed-content errors.")}
           </div>
         </Show>
         <div class="h-px bg-gray-700/30" />
         <div class="text-[12.5px] text-gray-300 leading-relaxed">
-          Web cockpit for any MeshKore cluster. Connects to your local Python daemon — your roadmap, docs and credentials stay on your machine.
+          {t('Web cockpit for any MeshKore cluster. Connects to your local Python daemon — your roadmap, docs and credentials stay on your machine.')}
         </div>
         <div class="flex flex-col gap-1.5 text-[12px]">
           <a href="https://meshkore.com/architect" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">→ meshkore.com/architect</a>
-          <a href="https://meshkore.com/standard" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">→ The MeshKore standard</a>
-          <a href="https://meshkore.com/docs" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">→ Documentation</a>
+          <a href="https://meshkore.com/standard" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">→ {t('The MeshKore standard')}</a>
+          <a href="https://meshkore.com/docs" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">→ {t('Documentation')}</a>
           <a href="https://github.com/asimovia" target="_blank" rel="noopener" class="text-emerald-400 hover:underline">→ GitHub</a>
         </div>
       </div>
     ),
-    buttons: [{ id: 'ok', label: 'Close', primary: true }],
+    buttons: [{ id: 'ok', label: t('Close'), primary: true }],
   });
 }
 
 const ZONES: { id: Zone; label: string; title: string }[] = [
-  { id: 'architect', label: 'Architect', title: 'Architect — project dashboard (modules · roadmap · chat)' },
-  { id: 'agents',    label: 'Team',      title: 'Team — roster of members + who is working on what' },
-  { id: 'crons',     label: 'Crons',     title: 'Crons — scheduled jobs' },
-  { id: 'jobs',      label: 'Jobs',      title: 'Jobs — processes the daemon is running right now' },
+  { id: 'architect', label: 'Architect', title: t('Architect — project dashboard (modules · roadmap · chat)') },
+  { id: 'agents',    label: t('Team'),   title: t('Team — roster of members + who is working on what') },
+  { id: 'crons',     label: 'Crons',     title: t('Crons — scheduled jobs') },
+  { id: 'jobs',      label: t('Jobs'),   title: t('Jobs — processes the daemon is running right now') },
   // JL-3 — Bookmarks is no longer a zone: it is a tab inside Links.
-  { id: 'links',     label: 'Links',     title: 'Links — deployment registry + bookmarks' },
+  { id: 'links',     label: t('Links'),  title: t('Links — deployment registry + bookmarks') },
   // Protocols moved 2026-06-19 into the Roadmap column's sub-tabs.
-  { id: 'diary',     label: 'Diary',     title: 'Diary — chronological activity blog' },
-  { id: 'config',    label: 'Config',    title: 'Config — cluster settings' },
+  { id: 'diary',     label: t('Diary'),  title: t('Diary — chronological activity blog') },
+  { id: 'config',    label: t('Config'), title: t('Config — cluster settings') },
 ];
 
 function ZoneIcon(props: { id: Zone }) {
@@ -139,7 +141,7 @@ export default function Header() {
       <div class="h-12 flex items-center gap-2 px-3">
 
         {/* LEFT — logo (V63: click → About modal with build version) */}
-        <button type="button" class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center flex-shrink-0 hover:bg-emerald-500/25 transition-colors" title="MeshKore Architect — click for build info" onClick={openAboutModal}>
+        <button type="button" class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center flex-shrink-0 hover:bg-emerald-500/25 transition-colors" title={t('MeshKore Architect — click for build info')} onClick={openAboutModal}>
           <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" aria-hidden="true">
             <g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none">
               <line x1="12" y1="12" x2="12" y2="3.5" /><line x1="12" y1="12" x2="20.5" y2="12" /><line x1="12" y1="12" x2="12" y2="20.5" /><line x1="12" y1="12" x2="3.5" y2="12" />
@@ -176,8 +178,8 @@ export default function Header() {
           <button
             type="button"
             onClick={() => setGenOpen(true)}
-            title="General settings — daemon, remote control, providers (machine-level)"
-            aria-label="Open general settings"
+            title={t('General settings — daemon, remote control, providers (machine-level)')}
+            aria-label={t('Open general settings')}
             aria-expanded={genOpen()}
             class="inline-flex items-center justify-center w-7 h-7 rounded border border-transparent text-gray-400 hover:text-gray-100 hover:border-gray-700 transition-colors"
           >
@@ -186,6 +188,7 @@ export default function Header() {
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
             </svg>
           </button>
+          <LangToggle />
           <ThemePicker />
         </div>
       </div>
@@ -225,12 +228,12 @@ function ConnectionBanner() {
           aria-hidden="true"
         />
         <span class="font-medium">
-          {status() === 'reconnecting' ? 'Reconnecting…' : 'Live updates paused — retrying'}
+          {status() === 'reconnecting' ? t('Reconnecting…') : t('Live updates paused — retrying')}
         </span>
         <span class="opacity-70">
           {status() === 'reconnecting'
-            ? 'What you see may be a few seconds behind.'
-            : "What you see is the last state we received. It refreshes the moment the daemon answers."}
+            ? t('What you see may be a few seconds behind.')
+            : t('What you see is the last state we received. It refreshes the moment the daemon answers.')}
         </span>
       </div>
     </Show>
@@ -276,8 +279,8 @@ function ZoneButton(props: { zone: typeof ZONES[number] }) {
           }}
           title={
             badgeDown()
-              ? `${jobsStore.downCount()} job(s) defined for this project are NOT running`
-              : `${jobsStore.runningCount()} job(s) running`
+              ? t('{n} job(s) defined for this project are NOT running', { n: jobsStore.downCount() })
+              : t('{n} job(s) running', { n: jobsStore.runningCount() })
           }
         >
           {badge()}
@@ -305,10 +308,10 @@ const LINK_PILL: Record<LinkStatus, string> = {
 };
 
 const LINK_TITLE: Record<LinkStatus, string> = {
-  connected: 'Daemon connected — live updates flowing',
-  reconnecting: 'Reconnecting to the daemon…',
-  paused: 'Live updates paused — the socket gave up and is being retried',
-  offline: 'No daemon connection',
+  connected: t('Daemon connected — live updates flowing'),
+  reconnecting: t('Reconnecting to the daemon…'),
+  paused: t('Live updates paused — the socket gave up and is being retried'),
+  offline: t('No daemon connection'),
 };
 
 function ProjectPlate() {
@@ -362,16 +365,16 @@ function VersionPill() {
   const degraded = (): string | null => {
     switch (status()) {
       case 'connected': return null;
-      case 'reconnecting': return phase() === 'connected' ? 'reconnecting' : phase();
-      case 'paused': return 'paused';
+      case 'reconnecting': return phase() === 'connected' ? t('reconnecting') : phase();
+      case 'paused': return t('paused');
       default: return phase();
     }
   };
   const title = () => [
     LINK_TITLE[status()],
-    `daemon ${daemonV() || '—'}${daemonStale() ? ` — behind ${EXPECTED_DAEMON_VERSION}, update it` : ' — up to date'}`,
-    `cockpit ${cockpitV()}${cockpitStale() ? ` — build ${latestCockpitBuild() ?? '?'} is live, reload` : ' — up to date'}`,
-    'click for build details',
+    `daemon ${daemonV() || '—'}${daemonStale() ? t(' — behind {v}, update it', { v: EXPECTED_DAEMON_VERSION }) : t(' — up to date')}`,
+    `cockpit ${cockpitV()}${cockpitStale() ? t(' — build {n} is live, reload', { n: latestCockpitBuild() ?? '?' }) : t(' — up to date')}`,
+    t('click for build details'),
   ].join('\n');
   return (
     <button

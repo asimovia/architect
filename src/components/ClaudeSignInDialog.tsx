@@ -12,6 +12,7 @@ import { Show, createSignal, onMount } from 'solid-js';
 import { Modal, type ModalButton } from '~/components/Modal';
 import { daemonStore } from '~/state/daemon';
 import { claudeAuth, refreshClaudeAuth } from '~/state/claude-auth';
+import { t, LOCALE } from '~/lib/i18n';
 
 type Step = 'idle' | 'opening' | 'code' | 'saving' | 'done';
 
@@ -28,7 +29,7 @@ function daemonMessage(body: string): string {
 function fmtDate(iso: string | null | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export function ClaudeSignInHost() {
@@ -58,7 +59,7 @@ function ClaudeSignInDialog() {
     const r = await c.claudeLoginStart();
     if (!r.ok) {
       tab?.close();
-      setError(daemonMessage(r.body) || 'Could not start the sign-in.');
+      setError(daemonMessage(r.body) || t('Could not start the sign-in.'));
       setStep('idle');
       return;
     }
@@ -79,10 +80,10 @@ function ClaudeSignInDialog() {
       // the sign-in is still waiting, paste again. Anything else ended it:
       // each code works once, for the sign-in that asked for it.
       if (r.status === 400) {
-        setError('That does not look like the code — copy it again from the sign-in page and paste it here.');
+        setError(t('That does not look like the code — copy it again from the sign-in page and paste it here.'));
         setStep('code');
       } else {
-        setError(`${daemonMessage(r.body) || 'Claude Code did not accept the code.'} Start again from step 1 — each code works once.`);
+        setError(`${daemonMessage(r.body) || t('Claude Code did not accept the code.')} ${t('Start again from step 1 — each code works once.')}`);
         setCode('');
         setUrl('');
         setStep('idle');
@@ -100,11 +101,11 @@ function ClaudeSignInDialog() {
   };
 
   const buttons = (): ModalButton[] => {
-    if (step() === 'done') return [{ id: 'close', label: 'Done', primary: true }];
+    if (step() === 'done') return [{ id: 'close', label: t('Done'), primary: true }];
     if (step() === 'code' || step() === 'saving') {
-      return [{ id: 'close', label: 'Cancel' }, { id: 'finish', label: step() === 'saving' ? 'Connecting…' : 'Connect', primary: true }];
+      return [{ id: 'close', label: t('Cancel') }, { id: 'finish', label: step() === 'saving' ? t('Connecting…') : t('Connect'), primary: true }];
     }
-    return [{ id: 'close', label: 'Cancel' }];
+    return [{ id: 'close', label: t('Cancel') }];
   };
 
   const onButton = (id: string | null): void => {
@@ -115,24 +116,22 @@ function ClaudeSignInDialog() {
   const st = () => claudeAuth.status();
 
   return (
-    <Modal isOpen={true} onClose={onButton} title="Sign in to Claude Code" zIndex={60} buttons={buttons()} closeOnlyExplicitly>
+    <Modal isOpen={true} onClose={onButton} title={t('Sign in to Claude Code')} zIndex={60} buttons={buttons()} closeOnlyExplicitly>
       <div class="flex flex-col gap-4 text-[13px] text-gray-300">
         <Show when={step() === 'done'} fallback={
           <>
             <p>
-              Claude Code runs every agent on this computer with your Claude subscription. Signing in here gives it a
-              token that lasts a year, so it no longer stops when the terminal login expires. You can revoke it from
-              your claude.ai account at any time.
+              {t('Claude Code runs every agent on this computer with your Claude subscription. Signing in here gives it a token that lasts a year, so it no longer stops when the terminal login expires. You can revoke it from your claude.ai account at any time.')}
             </p>
             <Show when={st()}>
               {(s) => (
                 <p class="text-[12px] text-gray-400">
-                  Now:{' '}
+                  {t('Now:')}{' '}
                   {s().stored
-                    ? <>connected from the Architect · until {fmtDate(s().expires_at)}</>
+                    ? <>{t('connected from the Architect · until {date}', { date: fmtDate(s().expires_at) })}</>
                     : s().cli?.logged_in
-                      ? <>signed in from a terminal ({s().cli?.subscription ?? s().cli?.method}) — it can expire</>
-                      : <span class="text-amber-300">not signed in</span>}
+                      ? <>{t('signed in from a terminal ({how}) — it can expire', { how: s().cli?.subscription ?? s().cli?.method ?? '' })}</>
+                      : <span class="text-amber-300">{t('not signed in')}</span>}
                 </p>
               )}
             </Show>
@@ -142,14 +141,14 @@ function ClaudeSignInDialog() {
                 onClick={() => void start()}
                 disabled={step() === 'opening'}
                 class="self-start px-4 py-2 rounded-lg bg-emerald-500 text-gray-950 font-semibold hover:bg-emerald-400 disabled:opacity-60 disabled:cursor-wait"
-              >{step() === 'opening' ? 'Opening the sign-in page…' : '1 · Open the sign-in page'}</button>
+              >{step() === 'opening' ? t('Opening the sign-in page…') : t('1 · Open the sign-in page')}</button>
             </Show>
             <Show when={step() === 'code' || step() === 'saving'}>
               <div class="flex flex-col gap-2">
                 <p>
-                  2 · Approve access on the page that opened, then paste the code it shows you here.
+                  {t('2 · Approve access on the page that opened, then paste the code it shows you here.')}
                   <Show when={url()}>
-                    {' '}<a href={url()} target="_blank" rel="noopener noreferrer" class="text-blue-300 underline">Page didn't open?</a>
+                    {' '}<a href={url()} target="_blank" rel="noopener noreferrer" class="text-blue-300 underline">{t("Page didn't open?")}</a>
                   </Show>
                 </p>
                 <input
@@ -158,7 +157,7 @@ function ClaudeSignInDialog() {
                   value={code()}
                   onInput={(e) => { setCode(e.currentTarget.value); setError(''); }}
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void finish(); } }}
-                  placeholder="Paste the code"
+                  placeholder={t('Paste the code')}
                   autocomplete="off"
                   spellcheck={false}
                   class="w-full bg-[rgba(11,18,32,0.6)] border border-gray-700/50 rounded-lg px-3.5 py-3 text-[13px] font-mono text-gray-100 focus:outline-none focus:border-emerald-500/60"
@@ -168,8 +167,7 @@ function ClaudeSignInDialog() {
           </>
         }>
           <p class="text-emerald-300">
-            Claude Code is connected until {fmtDate(expires())}. Every agent on this computer uses it from the next turn —
-            send your message again where it failed.
+            {t('Claude Code is connected until {date}. Every agent on this computer uses it from the next turn — send your message again where it failed.', { date: fmtDate(expires()) })}
           </p>
         </Show>
         <Show when={error()}>

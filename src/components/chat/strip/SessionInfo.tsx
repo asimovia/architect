@@ -16,6 +16,7 @@ import { teamStore } from '~/state/team';
 import { resolveDisplayEngine } from '~/lib/member-shadow';
 import { COCKPIT_BUILD } from '~/lib/cockpit-version';
 import { sessionReference, sessionRows, type SessionFacts } from '~/lib/session-reference';
+import { t } from '~/lib/i18n';
 
 export default function SessionInfo(props: { conv: string }) {
   const [open, setOpen] = createSignal(false);
@@ -81,7 +82,7 @@ export default function SessionInfo(props: { conv: string }) {
       <button
         type="button"
         onClick={() => setOpen(!open())}
-        title="Session — project, agent, engine and what it is doing; copy it as a reference"
+        title={t('Session — project, agent, engine and what it is doing; copy it as a reference')}
         class={`inline-flex items-center justify-center w-7 h-7 rounded-md border transition-colors ${
           open() ? 'border-emerald-500/45 text-emerald-300 bg-emerald-500/10' : 'border-gray-800 text-gray-500 hover:text-gray-200 hover:border-gray-600'
         }`}
@@ -95,10 +96,10 @@ export default function SessionInfo(props: { conv: string }) {
       <Show when={open()}>
         <div
           role="dialog"
-          aria-label="Session reference"
+          aria-label={t('Session reference')}
           class="absolute right-0 top-9 z-50 w-[min(34rem,90vw)] rounded-md border border-gray-700/70 bg-[#0b1220] shadow-2xl p-3"
         >
-          <div class="text-[11px] uppercase tracking-wider text-gray-500 mb-2">Session</div>
+          <div class="text-[11px] uppercase tracking-wider text-gray-500 mb-2">{t('Session')}</div>
           <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px] font-mono select-text">
             <For each={sessionRows(facts())}>
               {([k, v]) => (
@@ -110,13 +111,13 @@ export default function SessionInfo(props: { conv: string }) {
             </For>
           </dl>
           <div class="flex items-center justify-between mt-3 pt-2 border-t border-gray-800">
-            <span class="text-[11px] text-gray-500">Paste it to Claude to point it at this exact session.</span>
+            <span class="text-[11px] text-gray-500">{t('Paste it to Claude to point it at this exact session.')}</span>
             <button
               type="button"
               onClick={() => { void copy(); }}
               class="px-2.5 py-1 rounded text-[11px] font-mono border border-gray-700 text-gray-200 hover:border-emerald-500/60"
             >
-              {copied() ? 'copied ✓' : 'Copy for Claude'}
+              {copied() ? t('copied ✓') : t('Copy for Claude')}
             </button>
           </div>
         </div>

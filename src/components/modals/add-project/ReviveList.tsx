@@ -8,6 +8,7 @@ import { For, Show, createSignal } from 'solid-js';
 import type { KnownProject } from '~/lib/known-projects';
 import { reviveCommand } from '~/lib/start-command';
 import WizardStep from './WizardStep';
+import { t, LOCALE } from '~/lib/i18n';
 
 export default function ReviveList(props: { stopped: KnownProject[] }) {
   const [picked, setPicked] = createSignal<KnownProject | null>(null);
@@ -15,11 +16,11 @@ export default function ReviveList(props: { stopped: KnownProject[] }) {
   const cmd = (p: KnownProject): string => reviveCommand(p);
 
   return (
-    <WizardStep title="Pick the project to revive" subtitle="Click one to see the exact start command.">
+    <WizardStep title={t('Pick the project to revive')} subtitle={t('Click one to see the exact start command.')}>
       <For each={props.stopped}>
         {(s) => {
           const name = s.cluster_name || s.cluster_id || `:${s.port}`;
-          const lastSeen = s.last_seen ? new Date(s.last_seen).toLocaleString() : '—';
+          const lastSeen = s.last_seen ? new Date(s.last_seen).toLocaleString(LOCALE) : '—';
           return (
             <button
               type="button"
@@ -29,7 +30,7 @@ export default function ReviveList(props: { stopped: KnownProject[] }) {
               <div class="flex-1 min-w-0">
                 <div class="text-[13.5px] font-semibold text-gray-200">{name}</div>
                 <div class="text-[11px] text-gray-500 mt-0.5">
-                  last seen {lastSeen} · <span class="font-mono text-blue-300">:{s.port}</span>
+                  {t('last seen {when}', { when: lastSeen })} · <span class="font-mono text-blue-300">:{s.port}</span>
                   {s.repo_path ? <> · <span class="font-mono">{s.repo_path}</span></> : null}
                 </div>
               </div>
@@ -41,7 +42,7 @@ export default function ReviveList(props: { stopped: KnownProject[] }) {
       <Show when={picked()}>
         <pre class="bg-[#020617] border border-emerald-500/35 rounded-lg p-3 font-mono text-[11.5px] text-emerald-200 whitespace-pre-wrap break-words">{cmd(picked()!)}</pre>
         <p class="text-[11.5px] text-gray-500 leading-relaxed">
-          Paste that in a terminal at the project root. The rail picks it up automatically.
+          {t('Paste that in a terminal at the project root. The rail picks it up automatically.')}
         </p>
       </Show>
     </WizardStep>

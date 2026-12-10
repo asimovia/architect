@@ -17,6 +17,8 @@ import { projectStore } from '~/state/project';
 import { uiStore } from '~/state/ui';
 import { Markdown } from '~/components/ui/Markdown';
 import type { DiaryDay } from '~/lib/daemon-client';
+import { t } from '~/lib/i18n';
+import { rich } from './rich';
 
 const DEFAULT_EXPANDED = 3;
 
@@ -85,13 +87,13 @@ export default function DiaryPanel() {
           </svg>
         </div>
         <div>
-          <h1 class="text-base font-semibold text-gray-100">Diary</h1>
-          <p class="text-xs text-gray-500">What got done, day by day</p>
+          <h1 class="text-base font-semibold text-gray-100">{t('Diary')}</h1>
+          <p class="text-xs text-gray-500">{t('What got done, day by day')}</p>
         </div>
         <div class="ml-auto flex items-center gap-2">
           <Show when={(days() ?? []).length > 0}>
             <span class="text-[10px] font-mono uppercase tracking-wider text-gray-500">
-              {(days() ?? []).length} day{(days() ?? []).length === 1 ? '' : 's'}
+              {(days() ?? []).length === 1 ? t('1 day') : t('{n} days', { n: (days() ?? []).length })}
             </span>
           </Show>
           <button
@@ -99,7 +101,7 @@ export default function DiaryPanel() {
             onClick={() => uiStore.setActiveZone('architect')}
             class="px-2.5 py-1 rounded-md bg-gray-800/60 hover:bg-gray-700/60 text-gray-300 text-[11px] font-mono uppercase tracking-wider transition-colors"
           >
-            ← back
+            {t('← back')}
           </button>
         </div>
       </header>
@@ -108,17 +110,18 @@ export default function DiaryPanel() {
         <div class="max-w-3xl mx-auto space-y-3">
           <Show when={days.error}>
             <div class="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-              <p class="font-semibold mb-1">Couldn't read the diary.</p>
+              <p class="font-semibold mb-1">{t("Couldn't read the diary.")}</p>
               <p class="text-red-300/80 font-mono text-[12px]">{String(days.error instanceof Error ? days.error.message : days.error)}</p>
             </div>
           </Show>
           <Show when={days.loading && !days()}>
-            <p class="text-sm text-gray-500">Loading the diary…</p>
+            <p class="text-sm text-gray-500">{t('Loading the diary…')}</p>
           </Show>
           <Show when={!days.loading && !days.error && (days() ?? []).length === 0}>
             <p class="text-sm text-gray-500">
-              No diary entries yet. Agents add them with{' '}
-              <code class="font-mono text-amber-300/80">meshkore.py log "…"</code>.
+              {rich(t('No diary entries yet. Agents add them with {command}.'), {
+                command: <code class="font-mono text-amber-300/80">meshkore.py log "…"</code>,
+              })}
             </p>
           </Show>
 
@@ -162,7 +165,7 @@ function DayCard(props: { day: DiaryDay; open: boolean; onToggle: () => void }) 
             <p class="text-[12px] text-red-300 font-mono">{String(text.error instanceof Error ? text.error.message : text.error)}</p>
           </Show>
           <Show when={text.loading && !text()}>
-            <p class="text-[12px] text-gray-500">Loading…</p>
+            <p class="text-[12px] text-gray-500">{t('Loading…')}</p>
           </Show>
           <Show when={!text.error && text()}>
             <Markdown text={text() ?? ''} />

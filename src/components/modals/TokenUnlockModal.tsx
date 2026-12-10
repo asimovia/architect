@@ -22,6 +22,7 @@ import { localTransport } from '~/lib/transport';
 import { clusterTokenKey, saveTokenForCluster, type ClusterIdentity } from '~/lib/tokens';
 import { daemonStore } from '~/state/daemon';
 import { log } from '~/lib/log';
+import { t } from '~/lib/i18n';
 
 export interface TokenUnlockOpts {
   /** Cluster being unlocked. `port` is required so we can build a probe client. */
@@ -104,31 +105,31 @@ async function validate(token: string, port: number): Promise<{ ok: true } | { o
     const probe = new DaemonClient(localTransport(port, token));
     const r = await probe.credentials();
     if (r.ok) return { ok: true };
-    if (r.status === 401 || r.status === 403) return { ok: false, message: 'Daemon rejected the token. Check .meshkore/credentials/portal-token and paste again.' };
-    return { ok: false, message: `Daemon returned HTTP ${r.status}.` };
+    if (r.status === 401 || r.status === 403) return { ok: false, message: t('Daemon rejected the token. Check .meshkore/credentials/portal-token and paste again.') };
+    return { ok: false, message: t('Daemon returned HTTP {status}.', { status: r.status }) };
   } catch (e) {
     log.warn('TokenUnlockModal validate failed', e);
-    return { ok: false, message: 'Could not reach the daemon to validate the token.' };
+    return { ok: false, message: t('Could not reach the daemon to validate the token.') };
   }
 }
 
 async function submit(): Promise<void> {
   const cur = opts();
   if (!cur || busy()) return;
-  const t = value().trim();
-  if (!t) { setError('Paste a token first.'); return; }
+  const tok = value().trim();
+  if (!tok) { setError(t('Paste a token first.')); return; }
   setBusy(true);
   setError('');
-  const r = await validate(t, cur.project.port);
+  const r = await validate(tok, cur.project.port);
   setBusy(false);
   if (!r.ok) {
     setError(r.message);
     setValue('');
     return;
   }
-  saveTokenForCluster(clusterTokenKey(cur.project), t);
+  saveTokenForCluster(clusterTokenKey(cur.project), tok);
   setOpts(null);
-  cur.onUnlocked(t);
+  cur.onUnlocked(tok);
 }
 
 /**
@@ -150,12 +151,12 @@ export function TokenUnlockPanel(): JSX.Element {
         <div class="absolute inset-0 z-50 flex items-center justify-center p-6 bg-canvas/80 backdrop-blur-sm overflow-auto">
           <div class="max-w-lg w-full bg-gray-900/90 border border-gray-700/60 rounded-2xl shadow-2xl p-6">
             <div class="flex items-start justify-between mb-1">
-              <h2 class="text-lg font-semibold tracking-tight">Unlock cluster</h2>
+              <h2 class="text-lg font-semibold tracking-tight">{t('Unlock cluster')}</h2>
               <button
                 type="button"
                 onClick={dismiss}
                 class="text-gray-500 hover:text-gray-200 text-lg leading-none px-1"
-                aria-label="Close"
+                aria-label={t('Close')}
               >×</button>
             </div>
             <p class="text-xs font-mono text-gray-400 mb-4">
@@ -168,18 +169,18 @@ export function TokenUnlockPanel(): JSX.Element {
                 </div>
               </Show>
               <p class="text-sm leading-relaxed text-gray-300">
-                Paste the bearer token for{' '}
+                {t('Paste the bearer token for')}{' '}
                 <span class="font-mono text-emerald-300">
                   {o.project.cluster_id ?? `port:${o.project.port}`}
                 </span>
-                . It lives in <span class="font-mono text-emerald-300">.meshkore/credentials/portal-token</span> and stays in this browser (per-cluster).
+                {t('. It lives in')} <span class="font-mono text-emerald-300">.meshkore/credentials/portal-token</span> {t('and stays in this browser (per-cluster).')}
               </p>
               <input
                 type="password"
                 value={value()}
                 onInput={(e) => { setValue(e.currentTarget.value); if (error()) setError(''); }}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void submit(); } }}
-                placeholder="Bearer token"
+                placeholder={t('Bearer token')}
                 autofocus
                 disabled={busy()}
                 class={`w-full bg-gray-950 border rounded-md px-3 py-2 text-[13px] font-mono focus:outline-none disabled:opacity-60 ${
@@ -193,20 +194,20 @@ export function TokenUnlockPanel(): JSX.Element {
               </Show>
               <div class="flex items-center justify-between pt-1">
                 <p class="text-[11px] text-gray-500 leading-relaxed max-w-[60%]">
-                  Cancel keeps the project visible but read-only — your other clusters stay authenticated.
+                  {t('Cancel keeps the project visible but read-only — your other clusters stay authenticated.')}
                 </p>
                 <div class="flex gap-2">
                   <button
                     type="button"
                     onClick={dismiss}
                     class="px-3 py-1.5 rounded-md text-sm text-gray-300 border border-gray-700/60 hover:border-gray-500/60 hover:text-gray-100"
-                  >Cancel</button>
+                  >{t('Cancel')}</button>
                   <button
                     type="button"
                     onClick={() => void submit()}
                     disabled={busy()}
                     class="px-3.5 py-1.5 rounded-md text-sm font-medium bg-emerald-500/85 hover:bg-emerald-500 text-gray-950 disabled:opacity-60"
-                  >{busy() ? 'Validating…' : 'Save & unlock'}</button>
+                  >{busy() ? t('Validating…') : t('Save & unlock')}</button>
                 </div>
               </div>
             </div>

@@ -8,6 +8,7 @@
 
 import { Show } from 'solid-js';
 import { mcConfirm } from '~/lib/modal';
+import { t } from '~/lib/i18n';
 
 export default function TriggerNowButton(props: {
   jobId: string;
@@ -22,12 +23,12 @@ export default function TriggerNowButton(props: {
     if (props.disabled) return;
     const ok = await mcConfirm(
       props.destructive
-        ? `Trigger "${props.jobName}" now? This job is flagged destructive — make sure you mean it.`
-        : `Trigger "${props.jobName}" now? Scheduled runs are unaffected.`,
+        ? t('Trigger "{name}" now? This job is flagged destructive — make sure you mean it.', { name: props.jobName })
+        : t('Trigger "{name}" now? Scheduled runs are unaffected.', { name: props.jobName }),
       {
-        title: 'Trigger cron',
-        okLabel: 'Trigger',
-        cancelLabel: 'Cancel',
+        title: t('Trigger cron'),
+        okLabel: t('Trigger'),
+        cancelLabel: t('Cancel'),
         danger: props.destructive,
       },
     );
@@ -42,10 +43,10 @@ export default function TriggerNowButton(props: {
         <button
           type="button"
           disabled
-          title={props.disabledReason ?? 'Disabled'}
+          title={props.disabledReason ?? t('Disabled')}
           class="px-2 py-1 rounded-md text-[10px] font-medium bg-gray-800/40 border border-gray-800 text-gray-600 cursor-not-allowed"
         >
-          Trigger now
+          {t('Trigger now')}
         </button>
       }
     >
@@ -54,7 +55,7 @@ export default function TriggerNowButton(props: {
         onClick={handleClick}
         class="px-2 py-1 rounded-md text-[10px] font-medium bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25 transition-colors"
       >
-        Trigger now
+        {t('Trigger now')}
       </button>
     </Show>
   );

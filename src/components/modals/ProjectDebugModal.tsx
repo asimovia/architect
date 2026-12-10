@@ -38,6 +38,7 @@ import { uiStore } from '~/state/ui';
 import { log } from '~/lib/log';
 import { TabButton } from '~/components/ui/TabButton';
 import { CopyButton } from '~/components/ui/CopyButton';
+import { t } from '~/lib/i18n';
 
 interface DebugTarget {
   port: number;
@@ -49,8 +50,8 @@ type Tab = 'memory' | 'localStorage';
 
 const [target, setTarget] = createSignal<DebugTarget | null>(null);
 
-export function openProjectDebugModal(t: DebugTarget): void {
-  setTarget(t);
+export function openProjectDebugModal(dt: DebugTarget): void {
+  setTarget(dt);
 }
 
 const closeModal = (): void => { setTarget(null); };
@@ -212,11 +213,11 @@ export function ProjectDebugModalHost(): JSX.Element {
   const [tab, setTab] = createSignal<Tab>('memory');
 
   const snapshot = createMemo<{ memory: unknown; localStorage: unknown } | null>(() => {
-    const t = target();
-    if (!t) return null;
+    const dt = target();
+    if (!dt) return null;
     return {
-      memory: buildMemorySnapshot(t),
-      localStorage: buildLocalStorageSnapshot(t),
+      memory: buildMemorySnapshot(dt),
+      localStorage: buildLocalStorageSnapshot(dt),
     };
   });
 
@@ -239,7 +240,7 @@ export function ProjectDebugModalHost(): JSX.Element {
             <header class="flex items-start gap-3 px-5 pt-4 pb-3 border-b border-gray-800/60">
               <div class="flex-1 min-w-0">
                 <h2 class="text-base font-semibold text-gray-100 truncate">
-                  Project debug — {target()?.display}
+                  {t('Project debug — {name}', { name: target()?.display ?? '' })}
                 </h2>
                 <p class="text-xs text-gray-500 mt-0.5 truncate font-mono">
                   cluster_id={target()?.cluster_id ?? '(none)'} · port={target()?.port}
@@ -247,7 +248,7 @@ export function ProjectDebugModalHost(): JSX.Element {
               </div>
               <button
                 type="button"
-                aria-label="Close"
+                aria-label={t('Close')}
                 class="text-gray-400 hover:text-gray-100 px-2 py-1 rounded transition"
                 onClick={closeModal}
               >✕</button>
@@ -256,7 +257,7 @@ export function ProjectDebugModalHost(): JSX.Element {
             {/* Tabs */}
             <nav class="flex items-center gap-1 px-5 py-2 border-b border-gray-800/60 bg-gray-950/30">
               <TabButton tone="accent" active={tab() === 'memory'} onClick={() => setTab('memory')}>
-                In-memory stores
+                {t('In-memory stores')}
               </TabButton>
               <TabButton tone="accent" active={tab() === 'localStorage'} onClick={() => setTab('localStorage')}>
                 localStorage
@@ -264,8 +265,8 @@ export function ProjectDebugModalHost(): JSX.Element {
               <span class="flex-1" />
               <CopyButton
                 text={currentPayload}
-                label="Copy snapshot"
-                title="Copy this diagnostic snapshot to the clipboard"
+                label={t('Copy snapshot')}
+                title={t('Copy this diagnostic snapshot to the clipboard')}
                 class="text-[10px] font-mono uppercase tracking-wider px-2.5 py-1 rounded border border-emerald-500/40 hover:border-emerald-500/70 text-emerald-200 hover:text-emerald-100 transition-colors"
               />
             </nav>
@@ -279,13 +280,13 @@ export function ProjectDebugModalHost(): JSX.Element {
 
             <footer class="flex items-center justify-end gap-2 px-5 py-3 border-t border-gray-800/60 bg-gray-950/40">
               <p class="text-[10px] text-gray-500 flex-1">
-                Read-only diagnostic snapshot. Paste it back to debug session for review.
+                {t('Read-only diagnostic snapshot. Paste it back to debug session for review.')}
               </p>
               <button
                 type="button"
                 onClick={closeModal}
                 class="px-3 py-1.5 rounded bg-gray-900 text-gray-300 border border-gray-800 text-sm hover:border-gray-700 transition"
-              >Close</button>
+              >{t('Close')}</button>
             </footer>
           </div>
         </div>

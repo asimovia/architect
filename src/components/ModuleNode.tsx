@@ -3,6 +3,7 @@ import type { ModuleRow } from '~/state/project';
 import { moduleDocFlags } from '~/components/modules-tree/doc-index';
 import { MODULES_COUNT_MIN_PX } from '~/components/modules-tree/widths';
 import { uiStore } from '~/state/ui';
+import { t } from '~/lib/i18n';
 
 export interface ModuleTreeIndex {
   byParent: Map<string, ModuleRow[]>;
@@ -60,7 +61,7 @@ export default function ModuleNode(props: {
             onClick={(e) => { e.stopPropagation(); props.onToggle(props.mod.id); }}
             class="mod-chevron w-3.5 flex-shrink-0 flex items-center justify-center text-gray-500 hover:text-gray-200 transition-transform"
             classList={{ 'rotate-90': isExpanded() }}
-            aria-label={isExpanded() ? 'collapse' : 'expand'}
+            aria-label={isExpanded() ? t('collapse') : t('expand')}
           >
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M9 5l7 7-7 7" />
@@ -71,8 +72,8 @@ export default function ModuleNode(props: {
         {/* Live dot: emerald (pulsing) when the module has work in
             progress, a quiet neutral bullet otherwise. */}
         <span
-          aria-label={inProgress() ? 'work in progress' : undefined}
-          title={inProgress() ? `${counts().inProgress} task(s) in progress` : undefined}
+          aria-label={inProgress() ? t('work in progress') : undefined}
+          title={inProgress() ? t('{n} task(s) in progress', { n: counts().inProgress }) : undefined}
           class="w-1.5 h-1.5 rounded-full flex-shrink-0"
           classList={{ 'bg-emerald-400 mod-dot-live': inProgress(), 'bg-gray-700': !inProgress() }}
         />
@@ -81,16 +82,16 @@ export default function ModuleNode(props: {
         {/* Context indicator — blue. Module has a context doc. */}
         <Show when={docFlags().hasContext}>
           <span
-            aria-label="has context doc"
-            title="Has a context doc"
+            aria-label={t('has context doc')}
+            title={t('Has a context doc')}
             class="w-1.5 h-1.5 rounded-full flex-shrink-0 bg-blue-400/80"
           />
         </Show>
         {/* Diagram indicator — orange. The module's doc declares mermaid blocks. */}
         <Show when={docFlags().hasDiagrams}>
           <span
-            aria-label="has diagram(s)"
-            title="Diagram(s) declared — open in DIAGRAMS tab"
+            aria-label={t('has diagram(s)')}
+            title={t('Diagram(s) declared — open in DIAGRAMS tab')}
             class="w-1.5 h-1.5 rounded-full flex-shrink-0 bg-orange-400"
           />
         </Show>

@@ -31,6 +31,7 @@ import { clientsStore } from '~/state/clients';
 import type { ProviderConfigInfo, ProvidersConfigPatch, ProvidersConfigResponse } from '~/lib/daemon-client';
 import { withAuthRetry } from '~/lib/retry';
 import { Block, Toggle } from './atoms';
+import { t } from '~/lib/i18n';
 
 // Shown (read-only) in the API-key input when a key is already stored —
 // the daemon never returns the real value, so this is a generic mask, not
@@ -143,12 +144,12 @@ export function ClientsBlock(props: { active?: boolean } = {}) {
   const metaMuseAvailable = (): boolean => metaMuseEnabled() && metaMuseLaneUp();
   const cliStatus = (): string => {
     const m = museClient();
-    if (!m) return 'CLI status unknown — press Refresh below.';
-    if (!m.installed) return 'CLI not installed on daemon host.';
-    if (m.authConfigured === true) return 'CLI installed on daemon host, login configured.';
+    if (!m) return t('CLI status unknown — press Refresh below.');
+    if (!m.installed) return t('CLI not installed on daemon host.');
+    if (m.authConfigured === true) return t('CLI installed on daemon host, login configured.');
     if (m.authConfigured === false)
-      return 'CLI installed on daemon host — login required.';
-    return 'CLI installed on daemon host.';
+      return t('CLI installed on daemon host — login required.');
+    return t('CLI installed on daemon host.');
   };
   // One switch drives both slots (the daemon mirrors them too, so either
   // order of daemon works); the key is stored once under `muse`, which
@@ -192,7 +193,7 @@ export function ClientsBlock(props: { active?: boolean } = {}) {
     setErr(null);
     const r = await c.providerConfigSet(body);
     setBusy(null);
-    if (!r.ok) { setErr(`Save failed (HTTP ${r.status}).`); return; }
+    if (!r.ok) { setErr(t('Save failed (HTTP {status}).', { status: r.status })); return; }
     setDraft({}); // clear typed keys — they've been sent
     await refetch();
   };
@@ -211,18 +212,14 @@ export function ClientsBlock(props: { active?: boolean } = {}) {
 
   return (
     <Block
-      title="Providers"
-      subtitle="Machine-level — one config per Mac, shared by every project. Not per-project."
+      title={t('Providers')}
+      subtitle={t('Machine-level — one config per Mac, shared by every project. Not per-project.')}
     >
       <div class="rounded-md border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-[12px] text-sky-100/90 leading-snug mb-3">
-        <span class="font-mono text-[9px] uppercase tracking-wider text-sky-300 bg-sky-500/15 border border-sky-500/30 rounded px-1.5 py-0.5 mr-1.5 align-middle">machine-level</span>
-        One key per provider, set ONCE here — shared by every project on this
-        Mac, never copied project-to-project. Enable a provider and (if it
-        needs one) paste its key — any project's team members can then
-        select it. <b>Anthropic</b> needs no key (Claude Code's own Mac login
-        handles it); <b>Codex</b>/<b>Gemini</b>/<b>Muse</b> also keep working via their
-        own native login even without a key here — the key is just a
-        convenience for headless agents.
+        <span class="font-mono text-[9px] uppercase tracking-wider text-sky-300 bg-sky-500/15 border border-sky-500/30 rounded px-1.5 py-0.5 mr-1.5 align-middle">{t('machine-level')}</span>
+        {t("One key per provider, set ONCE here — shared by every project on this Mac, never copied project-to-project. Enable a provider and (if it needs one) paste its key — any project's team members can then select it.")}{' '}
+        <b>Anthropic</b>{' '}{t("needs no key (Claude Code's own Mac login handles it);")}{' '}
+        <b>Codex</b>/<b>Gemini</b>/<b>Muse</b>{' '}{t('also keep working via their own native login even without a key here — the key is just a convenience for headless agents.')}
       </div>
 
       {/* DM-CLI-15 — legacy install box: only on daemons too old to link
@@ -230,19 +227,19 @@ export function ClientsBlock(props: { active?: boolean } = {}) {
           single "Muse (Meta)" card inside the provider list instead. */}
       <Show when={!mergedPair() && clientsStore.state.list.some((c) => c.id === 'muse')}>
         <div class="rounded-md border border-gray-700/50 p-3 text-[12px] text-gray-300 space-y-2 mb-3">
-          <p><b>Muse Code (Meta)</b> — run these commands on the daemon's machine:</p>
+          <p><b>Muse Code (Meta)</b> — {t("run these commands on the daemon's machine:")}</p>
           <pre class="overflow-x-auto text-[11px]">curl -fsSL https://dev.meta.ai/install.sh | bash</pre>
           <pre class="overflow-x-auto text-[11px]">muse login</pre>
-          <p>Approve the code in your browser with your Meta account. Alternatively, save a Meta API key below. A saved API key takes priority over account login.</p>
-          <p>Contributor models may use your content to improve Meta products. The CLI default currently selects Muse Spark 1.3 Contributor; choose a named model in the team editor to override it.</p>
+          <p>{t('Approve the code in your browser with your Meta account. Alternatively, save a Meta API key below. A saved API key takes priority over account login.')}</p>
+          <p>{t('Contributor models may use your content to improve Meta products. The CLI default currently selects Muse Spark 1.3 Contributor; choose a named model in the team editor to override it.')}</p>
           <p>{(() => {
             const muse = clientsStore.state.list.find((c) => c.id === 'muse');
-            return !muse?.installed ? 'Status: not installed on daemon host.'
-              : muse.authConfigured ? 'Status: installed and authentication configured.'
-                : 'Status: installed; authentication required or Muse disabled below.';
+            return !muse?.installed ? t('Status: not installed on daemon host.')
+              : muse.authConfigured ? t('Status: installed and authentication configured.')
+                : t('Status: installed; authentication required or Muse disabled below.');
           })()}</p>
-          <button type="button" onClick={() => void refetch()} class="text-emerald-300 hover:text-white underline">Refresh installation and login status</button>
-          <p><a href="https://dev.meta.ai/docs/muse-code" target="_blank" rel="noopener noreferrer" class="underline">Meta setup documentation</a></p>
+          <button type="button" onClick={() => void refetch()} class="text-emerald-300 hover:text-white underline">{t('Refresh installation and login status')}</button>
+          <p><a href="https://dev.meta.ai/docs/muse-code" target="_blank" rel="noopener noreferrer" class="underline">{t('Meta setup documentation')}</a></p>
         </div>
       </Show>
 
@@ -256,17 +253,17 @@ export function ClientsBlock(props: { active?: boolean } = {}) {
           <div class="flex items-center justify-between gap-3 text-[12px] text-gray-500 leading-relaxed">
             <p>
               {cfg().status === 'loading'
-                ? 'Connecting to the daemon…'
+                ? t('Connecting to the daemon…')
                 : cfg().status === 'error'
                   ? errorMessage()
-                  : "This daemon doesn't expose provider config yet — upgrade it (py-1.32.1+) to manage providers here."}
+                  : t("This daemon doesn't expose provider config yet — upgrade it (py-1.32.1+) to manage providers here.")}
             </p>
             <Show when={cfg().status === 'error'}>
               <button
                 type="button"
                 onClick={() => void refetch()}
                 class="flex-shrink-0 text-[11px] font-mono uppercase tracking-wider text-red-200 hover:text-white border border-red-500/40 hover:border-red-400/70 rounded px-2 py-1"
-              >Retry</button>
+              >{t('Retry')}</button>
             </Show>
           </div>
         }
@@ -282,47 +279,45 @@ export function ClientsBlock(props: { active?: boolean } = {}) {
                 <div class="flex items-center gap-2">
                   <span class="font-mono text-[13px] text-gray-100">Muse (Meta)</span>
                   <Show when={metaMuseAvailable()}>
-                    <span class="font-mono text-[9px] uppercase tracking-wider text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded px-1.5 py-0.5">available</span>
+                    <span class="font-mono text-[9px] uppercase tracking-wider text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded px-1.5 py-0.5">{t('available')}</span>
                   </Show>
                   <Show when={!metaMuseAvailable()}>
-                    <span class="font-mono text-[9px] uppercase tracking-wider text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-1.5 py-0.5">unavailable</span>
+                    <span class="font-mono text-[9px] uppercase tracking-wider text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-1.5 py-0.5">{t('unavailable')}</span>
                   </Show>
                 </div>
                 <Toggle
                   checked={metaMuseEnabled()}
                   onChange={toggleMetaMuse}
                   disabled={busy() === 'toggle:meta-muse'}
-                  label="Enable Muse (Meta)"
+                  label={t('Enable {name}', { name: 'Muse (Meta)' })}
                 />
               </div>
 
               <p class="text-[11px] text-gray-500 leading-snug">
-                One vendor, two lanes — the local CLI or the API. One key +
-                one switch serve both: set the key once below and either
-                lane works.
+                {t('One vendor, two lanes — the local CLI or the API. One key + one switch serve both: set the key once below and either lane works.')}
               </p>
 
               <div class="rounded-md border border-gray-700/50 p-3 text-[12px] text-gray-300 space-y-2">
-                <p><b>CLI lane</b> — {cliStatus()}</p>
+                <p><b>{t('CLI lane')}</b> — {cliStatus()}</p>
                 <Show when={!museClient()?.installed}>
-                  <p>Install the Muse CLI on the daemon host (that machine, not this browser):</p>
+                  <p>{t('Install the Muse CLI on the daemon host (that machine, not this browser):')}</p>
                   <pre class="overflow-x-auto text-[11px]">curl -fsSL https://dev.meta.ai/install.sh | bash</pre>
                   <pre class="overflow-x-auto text-[11px]">muse login</pre>
-                  <p>Then press Refresh below — no browser reload needed.</p>
+                  <p>{t('Then press Refresh below — no browser reload needed.')}</p>
                 </Show>
                 <Show when={museClient()?.installed && museClient()?.authConfigured === false}>
-                  <p>Run <span class="font-mono">muse login</span> on the daemon host, then press Refresh below.</p>
+                  <p>{t('Run')} <span class="font-mono">muse login</span> {t('on the daemon host, then press Refresh below.')}</p>
                 </Show>
-                <p>Contributor models may use your content to improve Meta products. The CLI default currently selects Muse Spark 1.3 Contributor; choose a named model in the team editor to override it.</p>
-                <p><button type="button" onClick={() => void refetch()} class="text-emerald-300 hover:text-white underline">Refresh installation and login status</button></p>
-                <p><a href="https://dev.meta.ai/docs/muse-code" target="_blank" rel="noopener noreferrer" class="underline">Meta setup documentation</a></p>
+                <p>{t('Contributor models may use your content to improve Meta products. The CLI default currently selects Muse Spark 1.3 Contributor; choose a named model in the team editor to override it.')}</p>
+                <p><button type="button" onClick={() => void refetch()} class="text-emerald-300 hover:text-white underline">{t('Refresh installation and login status')}</button></p>
+                <p><a href="https://dev.meta.ai/docs/muse-code" target="_blank" rel="noopener noreferrer" class="underline">{t('Meta setup documentation')}</a></p>
               </div>
 
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between">
-                  <span class="font-mono text-[10px] uppercase tracking-wider text-gray-500">API key <span class="normal-case tracking-normal">· API lane</span></span>
+                  <span class="font-mono text-[10px] uppercase tracking-wider text-gray-500">{t('API key')} <span class="normal-case tracking-normal">· {t('API lane')}</span></span>
                   <span class="text-[10px]" classList={{ 'text-emerald-400': metaMuseKeyPresent(), 'text-amber-400': !metaMuseKeyPresent() }}>
-                    {metaMuseKeyPresent() ? 'key set ✓' : 'no key'}
+                    {metaMuseKeyPresent() ? t('key set ✓') : t('no key')}
                   </span>
                 </div>
                 <div class="flex gap-1.5">
@@ -331,8 +326,8 @@ export function ClientsBlock(props: { active?: boolean } = {}) {
                     value={draft().muse ?? (metaMuseKeyPresent() ? MASKED_KEY : '')}
                     readOnly={metaMuseKeyPresent() && draft().muse === undefined}
                     onInput={(e) => patchKeyDraft('muse', e.currentTarget.value)}
-                    placeholder="paste the Meta API key"
-                    title={metaMuseKeyPresent() ? 'A key is already set — click Clear to replace it' : undefined}
+                    placeholder={t('paste the {name} API key', { name: 'Meta' })}
+                    title={metaMuseKeyPresent() ? t('A key is already set — click Clear to replace it') : undefined}
                     class="flex-1 min-w-0 bg-[#020617] border border-gray-700/40 rounded px-2.5 py-1.5 text-[12px] font-mono text-gray-100 focus:outline-none focus:border-emerald-500/55"
                   />
                   <button
@@ -340,15 +335,15 @@ export function ClientsBlock(props: { active?: boolean } = {}) {
                     onClick={saveMetaMuse}
                     disabled={busy() !== null || !(draft().muse ?? '').trim()}
                     class="flex-shrink-0 text-[11px] font-mono uppercase tracking-wider text-emerald-300 hover:text-emerald-200 border border-emerald-500/30 hover:border-emerald-500/60 rounded px-3 py-1.5 disabled:opacity-50"
-                  >{busy() === 'save:muse' ? 'Saving…' : 'Save'}</button>
+                  >{busy() === 'save:muse' ? t('Saving…') : t('Save')}</button>
                   <Show when={metaMuseKeyPresent()}>
                     <button
                       type="button"
                       onClick={clearMetaMuse}
                       disabled={busy() !== null}
                       class="flex-shrink-0 text-[11px] font-mono text-red-300 border border-red-500/30 hover:bg-red-500/10 rounded px-2 py-1.5 disabled:opacity-50"
-                      title="Delete the stored key"
-                    >Clear</button>
+                      title={t('Delete the stored key')}
+                    >{t('Clear')}</button>
                   </Show>
                 </div>
               </div>
@@ -362,17 +357,17 @@ export function ClientsBlock(props: { active?: boolean } = {}) {
                   <div class="flex items-center gap-2">
                     <span class="font-mono text-[13px] text-gray-100">{p.label}</span>
                     <Show when={p.available}>
-                      <span class="font-mono text-[9px] uppercase tracking-wider text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded px-1.5 py-0.5">available</span>
+                      <span class="font-mono text-[9px] uppercase tracking-wider text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded px-1.5 py-0.5">{t('available')}</span>
                     </Show>
                     <Show when={!p.available}>
-                      <span class="font-mono text-[9px] uppercase tracking-wider text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-1.5 py-0.5">unavailable</span>
+                      <span class="font-mono text-[9px] uppercase tracking-wider text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-1.5 py-0.5">{t('unavailable')}</span>
                     </Show>
                     {/* DM-CLI-14 — aliased rows (Meta ↔ Muse) share one key
                         and one switch: say so, so the second row reads as
                         "same credential" instead of a duplicate. */}
                     <Show when={p.sharesKeyWith}>
-                      <span class="font-mono text-[9px] normal-case tracking-normal text-gray-500" title="One API key and one on/off switch serve both rows — set it once, either side.">
-                        shares key + switch with {aliasLabel(p.sharesKeyWith)}
+                      <span class="font-mono text-[9px] normal-case tracking-normal text-gray-500" title={t('One API key and one on/off switch serve both rows — set it once, either side.')}>
+                        {t('shares key + switch with {name}', { name: aliasLabel(p.sharesKeyWith) ?? '' })}
                       </span>
                     </Show>
                   </div>
@@ -380,7 +375,7 @@ export function ClientsBlock(props: { active?: boolean } = {}) {
                     checked={p.enabled}
                     onChange={(v) => toggleProvider(p.id, v)}
                     disabled={busy() === `toggle:${p.id}`}
-                    label={`Enable ${p.label}`}
+                    label={t('Enable {name}', { name: p.label })}
                   />
                 </div>
 
@@ -388,16 +383,16 @@ export function ClientsBlock(props: { active?: boolean } = {}) {
                   when={p.requiresKey}
                   fallback={
                     <p class="text-[11px] text-gray-500 leading-snug">
-                      Native login/config — no API key needed here.
+                      {t('Native login/config — no API key needed here.')}
                     </p>
                   }
                 >
                   {/* API key (write-only) — input + Save on the same line. */}
                   <div class="space-y-1.5">
                     <div class="flex items-center justify-between">
-                      <span class="font-mono text-[10px] uppercase tracking-wider text-gray-500">API key</span>
+                      <span class="font-mono text-[10px] uppercase tracking-wider text-gray-500">{t('API key')}</span>
                       <span class="text-[10px]" classList={{ 'text-emerald-400': p.keyPresent, 'text-amber-400': !p.keyPresent }}>
-                        {p.keyPresent ? 'key set ✓' : 'no key'}
+                        {p.keyPresent ? t('key set ✓') : t('no key')}
                       </span>
                     </div>
                     <div class="flex gap-1.5">
@@ -406,8 +401,8 @@ export function ClientsBlock(props: { active?: boolean } = {}) {
                         value={draft()[p.id] ?? (p.keyPresent ? MASKED_KEY : '')}
                         readOnly={p.keyPresent && draft()[p.id] === undefined}
                         onInput={(e) => patchKeyDraft(p.id, e.currentTarget.value)}
-                        placeholder={`paste the ${p.label} API key`}
-                        title={p.keyPresent ? 'A key is already set — click Clear to replace it' : undefined}
+                        placeholder={t('paste the {name} API key', { name: p.label })}
+                        title={p.keyPresent ? t('A key is already set — click Clear to replace it') : undefined}
                         class="flex-1 min-w-0 bg-[#020617] border border-gray-700/40 rounded px-2.5 py-1.5 text-[12px] font-mono text-gray-100 focus:outline-none focus:border-emerald-500/55"
                       />
                       <button
@@ -415,15 +410,15 @@ export function ClientsBlock(props: { active?: boolean } = {}) {
                         onClick={() => saveProvider(p)}
                         disabled={busy() !== null || !(draft()[p.id] ?? '').trim()}
                         class="flex-shrink-0 text-[11px] font-mono uppercase tracking-wider text-emerald-300 hover:text-emerald-200 border border-emerald-500/30 hover:border-emerald-500/60 rounded px-3 py-1.5 disabled:opacity-50"
-                      >{busy() === `save:${p.id}` ? 'Saving…' : 'Save'}</button>
+                      >{busy() === `save:${p.id}` ? t('Saving…') : t('Save')}</button>
                       <Show when={p.keyPresent}>
                         <button
                           type="button"
                           onClick={() => clearKey(p.id)}
                           disabled={busy() !== null}
                           class="flex-shrink-0 text-[11px] font-mono text-red-300 border border-red-500/30 hover:bg-red-500/10 rounded px-2 py-1.5 disabled:opacity-50"
-                          title="Delete the stored key"
-                        >Clear</button>
+                          title={t('Delete the stored key')}
+                        >{t('Clear')}</button>
                       </Show>
                     </div>
                   </div>

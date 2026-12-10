@@ -25,6 +25,7 @@ import {
   CHAT_USER_COLOR_CHIPS,
   SIZE_PRESETS,
 } from '~/lib/theme-presets';
+import { t } from '~/lib/i18n';
 
 type Tab = 'theme' | 'colours' | 'sizes';
 
@@ -68,8 +69,8 @@ export default function ThemePicker() {
       <button
         type="button"
         onClick={toggle}
-        title="Theme & sizes"
-        aria-label="Open theme picker"
+        title={t('Theme & sizes')}
+        aria-label={t('Open theme picker')}
         aria-expanded={open()}
         class="inline-flex items-center justify-center w-7 h-7 rounded border transition-colors"
         style={
@@ -119,18 +120,18 @@ export default function ThemePicker() {
               '0 24px 48px -8px rgba(0, 0, 0, 0.75), 0 8px 16px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.04) inset, 0 0 48px -4px color-mix(in srgb, var(--theme-accent-bright) 18%, transparent)',
           }}
           role="dialog"
-          aria-label="Theme & sizes"
+          aria-label={t('Theme & sizes')}
         >
           {/* Tab bar + close button */}
           <div class="flex items-stretch border-b border-gray-800/80" role="tablist">
-            <TabButton id="theme" active={tab() === 'theme'} onClick={() => setTab('theme')}>Theme</TabButton>
-            <TabButton id="colours" active={tab() === 'colours'} onClick={() => setTab('colours')}>Colours</TabButton>
-            <TabButton id="sizes" active={tab() === 'sizes'} onClick={() => setTab('sizes')}>Sizes</TabButton>
+            <TabButton id="theme" active={tab() === 'theme'} onClick={() => setTab('theme')}>{t('Theme')}</TabButton>
+            <TabButton id="colours" active={tab() === 'colours'} onClick={() => setTab('colours')}>{t('Colours')}</TabButton>
+            <TabButton id="sizes" active={tab() === 'sizes'} onClick={() => setTab('sizes')}>{t('Sizes')}</TabButton>
             <button
               type="button"
               onClick={close}
-              title="Close theme picker (Esc)"
-              aria-label="Close"
+              title={t('Close theme picker (Esc)')}
+              aria-label={t('Close')}
               class="inline-flex items-center justify-center w-9 border-l border-gray-800/80 text-gray-500 hover:text-gray-100 transition-colors"
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -152,14 +153,14 @@ export default function ThemePicker() {
           {/* Reset row */}
           <div class="px-3 py-2 flex justify-between items-center border-t border-gray-800/70">
             <span class="text-[10px] font-mono text-gray-600">
-              Saved per browser
+              {t('Saved per browser')}
             </span>
             <button
               type="button"
               onClick={() => themeStore.resetAll()}
               class="text-[10px] font-mono uppercase tracking-wider text-gray-400 hover:text-gray-100 transition-colors"
             >
-              Reset all
+              {t('Reset all')}
             </button>
           </div>
         </div>
@@ -199,7 +200,7 @@ function ThemeTab() {
     <div class="px-3 py-3 space-y-4">
       <div>
         <div class="text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-2">
-          Preset
+          {t('Preset')}
         </div>
         <ul class="grid grid-cols-2 gap-1.5">
           <For each={THEME_OPTIONS}>
@@ -217,7 +218,7 @@ function ThemeTab() {
                         }
                       : { border: '1px solid transparent' }
                   }
-                  title={`Apply the ${opt.label} preset`}
+                  title={t('Apply the {name} preset', { name: opt.label })}
                 >
                   <span class="flex gap-0.5 flex-shrink-0">
                     <For each={opt.swatches}>
@@ -242,7 +243,7 @@ function ThemeTab() {
           claude code". */}
       <div>
         <div class="text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-2">
-          Chat palette
+          {t('Chat palette')}
         </div>
         <ul class="grid grid-cols-2 gap-1.5">
           <For each={CHAT_PALETTE_OPTIONS}>
@@ -303,35 +304,35 @@ function ColoursTab() {
   return (
     <div class="px-3 py-3 space-y-3">
       <ColourRow
-        label="Chat — user bubble"
+        label={t('Chat — user bubble')}
         varName="--theme-byline-user"
         onPick={setUserOverride}
         chips={CHAT_USER_COLOR_CHIPS}
       />
       <ColourRow
-        label="Chat — agent bubble"
+        label={t('Chat — agent bubble')}
         varName="--theme-byline-agent"
         onPick={setAgentOverride}
         chips={[
-          { hex: '#f3f4f6', label: 'White' },
-          { hex: '#86efac', label: 'Emerald' },
-          { hex: '#7dd3fc', label: 'Sky' },
-          { hex: '#fde68a', label: 'Amber' },
-          { hex: '#c4b5fd', label: 'Violet' },
-          { hex: '#cbd5e1', label: 'Slate' },
+          { hex: '#f3f4f6', label: t('White') },
+          { hex: '#86efac', label: t('Emerald') },
+          { hex: '#7dd3fc', label: t('Sky') },
+          { hex: '#fde68a', label: t('Amber') },
+          { hex: '#c4b5fd', label: t('Violet') },
+          { hex: '#cbd5e1', label: t('Slate') },
         ]}
       />
       <ColourRow
-        label="Accent (project chrome)"
+        label={t('Accent (project chrome)')}
         varName="--theme-accent"
         onPick={setAccentOverride}
         chips={[
-          { hex: '#10b981', label: 'Emerald' },
-          { hex: '#6366f1', label: 'Indigo' },
-          { hex: '#f59e0b', label: 'Amber' },
-          { hex: '#94a3b8', label: 'Slate' },
-          { hex: '#ec4899', label: 'Pink' },
-          { hex: '#22d3ee', label: 'Cyan' },
+          { hex: '#10b981', label: t('Emerald') },
+          { hex: '#6366f1', label: t('Indigo') },
+          { hex: '#f59e0b', label: t('Amber') },
+          { hex: '#94a3b8', label: t('Slate') },
+          { hex: '#ec4899', label: t('Pink') },
+          { hex: '#22d3ee', label: t('Cyan') },
         ]}
       />
     </div>
@@ -370,7 +371,7 @@ function ColourRow(props: {
                     : 'none',
                 }}
                 title={chip.label}
-                aria-label={`Set ${props.label} to ${chip.label}`}
+                aria-label={t('Set {target} to {colour}', { target: props.label, colour: chip.label })}
               />
             );
           }}
@@ -380,8 +381,8 @@ function ColourRow(props: {
           onClick={() => themeStore.setOverride(props.varName, null)}
           class="w-6 h-6 rounded-full transition-transform hover:scale-110 flex items-center justify-center text-gray-500 hover:text-gray-200"
           style={{ border: '1px dashed rgba(160,160,160,0.40)' }}
-          title="Clear override (use preset value)"
-          aria-label={`Clear ${props.label} override`}
+          title={t('Clear override (use preset value)')}
+          aria-label={t('Clear {target} override', { target: props.label })}
         >
           ×
         </button>
@@ -417,37 +418,37 @@ function SizesTab() {
               <span
                 class="text-gray-300"
                 style={{ 'font-size': SIZE_PRESETS[opt.id]['--fs-title'] }}
-                aria-label="title sample"
+                aria-label={t('title sample')}
               >
-                TITLE
+                {t('TITLE')}
               </span>
               <span
                 class="text-gray-300"
                 style={{ 'font-size': SIZE_PRESETS[opt.id]['--fs-button'] }}
-                aria-label="button sample"
+                aria-label={t('button sample')}
               >
-                Button
+                {t('Button')}
               </span>
               <span
                 class="text-gray-300"
                 style={{ 'font-size': SIZE_PRESETS[opt.id]['--fs-body'] }}
-                aria-label="body sample"
+                aria-label={t('body sample')}
               >
-                Body
+                {t('Body')}
               </span>
               <span
                 class="text-gray-500 font-mono"
                 style={{ 'font-size': SIZE_PRESETS[opt.id]['--fs-meta'] }}
-                aria-label="meta sample"
+                aria-label={t('meta sample')}
               >
-                meta
+                {t('meta')}
               </span>
               <span
                 class="text-gray-300"
                 style={{ 'font-size': SIZE_PRESETS[opt.id]['--fs-chat'] }}
-                aria-label="chat sample"
+                aria-label={t('chat sample')}
               >
-                chat
+                {t('chat')}
               </span>
             </div>
           </button>

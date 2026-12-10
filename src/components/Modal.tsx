@@ -1,5 +1,6 @@
 import { For, JSX, Show, createEffect, onCleanup } from 'solid-js';
 import { Portal } from 'solid-js/web';
+import { t } from '~/lib/i18n';
 
 export type ModalButton = {
   id: string;
@@ -96,7 +97,7 @@ export function Modal(props: ModalProps): JSX.Element {
               <Show when={!props.persistent}>
                 <button
                   type="button"
-                  aria-label="Close"
+                  aria-label={t('Close')}
                   class="text-gray-400 hover:text-gray-100 px-2 py-1 rounded transition"
                   onClick={() => props.onClose(null)}
                 >

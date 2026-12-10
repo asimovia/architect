@@ -44,6 +44,15 @@ import {
   autoUpdateLastErrorReason,
 } from './modals/AutoUpdateFlow';
 import { log } from '~/lib/log';
+import { t } from '~/lib/i18n';
+
+/** A translated sentence with markup inside: `{slot}`s become the given nodes. */
+function rich(s: string, slots: Record<string, JSX.Element>): JSX.Element[] {
+  return s.split(/(\{\w+\})/).map((p) => {
+    const m = /^\{(\w+)\}$/.exec(p);
+    return m && m[1] && m[1] in slots ? slots[m[1]] : p;
+  });
+}
 
 type SubStep = 'agent' | 'manual' | null;
 
@@ -55,7 +64,7 @@ const AUTO_TIMEOUT_MS = 60_000;
 
 function clusterLabelText(): string {
   const p = activeProject();
-  return p?.cluster_name ?? p?.base ?? 'this project';
+  return p?.cluster_name ?? p?.base ?? t('this project');
 }
 
 /** Anonymous /health probe on a candidate port. Used by the poll to
@@ -178,7 +187,7 @@ export default function DaemonOutdatedPanel(): JSX.Element {
           </div>
           <div class="min-w-0">
             <h1 class="text-sm font-semibold text-gray-100 truncate">
-              {clusterLabelText()} — daemon update
+              {t('{project} — daemon update', { project: clusterLabelText() })}
             </h1>
             <p class="text-[11px] text-gray-500 font-mono mt-0.5">
               <span class="text-amber-300">{runningVersion()}</span>
@@ -226,8 +235,10 @@ export default function DaemonOutdatedPanel(): JSX.Element {
 
         {/* Single line at the bottom — what the cockpit is doing. */}
         <p class="text-[10px] text-gray-600 mt-5 leading-relaxed text-center">
-          Watching <code class="font-mono">/health</code> every {POLL_INTERVAL_MS / 1000}s · panel closes
-          on its own when the new daemon answers.
+          {rich(t('Watching {path} every {n}s · panel closes on its own when the new daemon answers.'), {
+            path: <code class="font-mono">/health</code>,
+            n: String(POLL_INTERVAL_MS / 1000),
+          })}
         </p>
       </div>
     </section>
@@ -243,8 +254,8 @@ function UpdatingStep(props: { elapsedSec: number }): JSX.Element {
         <span class="w-2.5 h-2.5 rounded-full bg-emerald-300 animate-pulse-soft [animation-delay:150ms]" />
         <span class="w-2.5 h-2.5 rounded-full bg-emerald-300 animate-pulse-soft [animation-delay:300ms]" />
       </span>
-      <p class="text-[13px] text-emerald-200 font-medium mb-1">Updating automatically…</p>
-      <p class="text-[11px] text-gray-500">{props.elapsedSec}s elapsed</p>
+      <p class="text-[13px] text-emerald-200 font-medium mb-1">{t('Updating automatically…')}</p>
+      <p class="text-[11px] text-gray-500">{t('{n}s elapsed', { n: props.elapsedSec })}</p>
     </div>
   );
 }
@@ -259,13 +270,13 @@ function StuckStep(props: {
   return (
     <div class="flex flex-col gap-3">
       <div class="text-center pb-2 border-b border-gray-800/60">
-        <p class="text-[12px] text-amber-200">Taking longer than expected ({props.elapsedSec}s).</p>
+        <p class="text-[12px] text-amber-200">{t('Taking longer than expected ({n}s).', { n: props.elapsedSec })}</p>
         <button
           type="button"
           onClick={props.onRetryAuto}
           class="mt-2 text-[10px] font-mono uppercase tracking-wider text-emerald-300 hover:text-emerald-200 underline underline-offset-2"
         >
-          retry the silent update
+          {t('retry the silent update')}
         </button>
       </div>
       <ManualButtons onAgent={props.onAgent} onManual={props.onManual} />
@@ -283,7 +294,7 @@ function FailedStep(props: {
   return (
     <div class="flex flex-col gap-3">
       <div class="text-center pb-3 border-b border-gray-800/60">
-        <p class="text-[12px] text-amber-300 font-medium">Auto-update failed.</p>
+        <p class="text-[12px] text-amber-300 font-medium">{t('Auto-update failed.')}</p>
         <Show when={props.reason}>
           <p class="text-[10px] text-gray-400 font-mono mt-1 break-words">{props.reason}</p>
         </Show>
@@ -292,7 +303,7 @@ function FailedStep(props: {
           onClick={props.onRetryAuto}
           class="mt-2 text-[10px] font-mono uppercase tracking-wider text-emerald-300 hover:text-emerald-200 underline underline-offset-2"
         >
-          retry the silent update
+          {t('retry the silent update')}
         </button>
       </div>
       <ManualButtons onAgent={props.onAgent} onManual={props.onManual} />
@@ -311,16 +322,16 @@ function ManualButtons(props: { onAgent: () => void; onManual: () => void }): JS
         onClick={props.onAgent}
         class="text-left px-3 py-2.5 rounded-md border border-gray-800 bg-gray-900 hover:border-gray-700 transition"
       >
-        <div class="text-[12px] font-semibold text-emerald-300">Paste a prompt to your AI agent</div>
-        <div class="text-[10px] text-gray-500 mt-0.5">Claude Code, Codex, Cursor… one paste, agent runs it.</div>
+        <div class="text-[12px] font-semibold text-emerald-300">{t('Paste a prompt to your AI agent')}</div>
+        <div class="text-[10px] text-gray-500 mt-0.5">{t('Claude Code, Codex, Cursor… one paste, agent runs it.')}</div>
       </button>
       <button
         type="button"
         onClick={props.onManual}
         class="text-left px-3 py-2.5 rounded-md border border-gray-800 bg-gray-900 hover:border-gray-700 transition"
       >
-        <div class="text-[12px] font-semibold text-gray-200">Run one shell command</div>
-        <div class="text-[10px] text-gray-500 mt-0.5">Open a terminal in the project, paste, done.</div>
+        <div class="text-[12px] font-semibold text-gray-200">{t('Run one shell command')}</div>
+        <div class="text-[10px] text-gray-500 mt-0.5">{t('Open a terminal in the project, paste, done.')}</div>
       </button>
     </div>
   );

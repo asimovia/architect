@@ -27,6 +27,7 @@ import { withAuthRetry } from '~/lib/retry';
 import { useClipboard } from '~/lib/use-clipboard';
 import { askBase as askBaseFor } from '~/lib/team-snippet';
 import { Block } from './atoms';
+import { t } from '~/lib/i18n';
 
 const COMMS_DOC = '.meshkore/docs/conventions/master-copilot.md';
 
@@ -91,7 +92,7 @@ export function RemoteControlBlock() {
   const clip = useClipboard();
   const copy = (what: 'token' | 'snippet', text: string): void => {
     void clip.copy(text, what).then((ok) => {
-      if (!ok) setActionError('Copy failed — your browser blocked clipboard access.');
+      if (!ok) setActionError(t('Copy failed — your browser blocked clipboard access.'));
     });
   };
 
@@ -136,16 +137,16 @@ export function RemoteControlBlock() {
     const isMint = !minted();
     const ok = await mcConfirm(
       isMint
-        ? 'Mint a new remote-control token? Paste it into your personal agent to give it access to all projects on this machine.'
-        : 'Regenerate the remote-control token? The current token stops working immediately — you must re-paste the new value into your personal agent.',
-      { title: isMint ? 'Mint remote token' : 'Regenerate remote token', okLabel: isMint ? 'Mint' : 'Regenerate' },
+        ? t('Mint a new remote-control token? Paste it into your personal agent to give it access to all projects on this machine.')
+        : t('Regenerate the remote-control token? The current token stops working immediately — you must re-paste the new value into your personal agent.'),
+      { title: isMint ? t('Mint remote token') : t('Regenerate remote token'), okLabel: isMint ? t('Mint') : t('Regenerate') },
     );
     if (!ok) return;
     setBusy(isMint ? 'mint' : 'rotate');
     setActionError(null);
     const r = await c.remoteTokenRotate();
     setBusy(null);
-    if (!r.ok) { setActionError(`Failed (HTTP ${r.status}).`); return; }
+    if (!r.ok) { setActionError(t('Failed (HTTP {status}).', { status: r.status })); return; }
     setRevealed(true);
     await refetch();
   };
@@ -154,46 +155,43 @@ export function RemoteControlBlock() {
     const c = client();
     if (!c) return;
     const ok = await mcConfirm(
-      'Revoke the remote-control token? Your personal agent loses access to ALL projects immediately — every remote call starts returning 401 until you mint a new token.',
-      { title: 'Revoke remote token', okLabel: 'Revoke', danger: true },
+      t('Revoke the remote-control token? Your personal agent loses access to ALL projects immediately — every remote call starts returning 401 until you mint a new token.'),
+      { title: t('Revoke remote token'), okLabel: t('Revoke'), danger: true },
     );
     if (!ok) return;
     setBusy('delete');
     setActionError(null);
     const r = await c.remoteTokenDelete();
     setBusy(null);
-    if (!r.ok) { setActionError(`Revoke failed (HTTP ${r.status}).`); return; }
+    if (!r.ok) { setActionError(t('Revoke failed (HTTP {status}).', { status: r.status })); return; }
     setRevealed(false);
     await refetch();
   };
 
   return (
     <Block
-      title="Remote control"
-      subtitle="Machine-level token — one per daemon, drives every project. Not per-project."
+      title={t('Remote control')}
+      subtitle={t('Machine-level token — one per daemon, drives every project. Not per-project.')}
     >
       <p class="text-[12px] text-gray-500 leading-relaxed mb-3">
-        Your personal agent (Hermes) uses this single token to discover
-        projects and talk to every project's agent{' '}
+        {t("Your personal agent (Hermes) uses this single token to discover projects and talk to every project's agent")}{' '}
         <code class="font-mono text-emerald-300/90">a01</code>{' '}
-        through the shared daemon. It is separate from per-member (Team)
-        tokens: this one is the operator's remote control, not a limited
-        third-party credential.
+        {t("through the shared daemon. It is separate from per-member (Team) tokens: this one is the operator's remote control, not a limited third-party credential.")}
       </p>
 
       {/* Status line */}
       <div class="flex items-center gap-2 py-0.5 mb-2">
-        <span class="text-gray-600 font-mono text-xs min-w-[12rem]">status</span>
+        <span class="text-gray-600 font-mono text-xs min-w-[12rem]">{t('status')}</span>
         <Show
           when={minted()}
           fallback={
             <span class="inline-flex items-center gap-1.5 font-mono text-[11px] text-amber-300">
-              <span class="w-1.5 h-1.5 rounded-full bg-amber-400" /> not minted
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400" /> {t('not minted')}
             </span>
           }
         >
           <span class="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-300">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400" /> active
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400" /> {t('active')}
           </span>
         </Show>
       </div>
@@ -205,7 +203,7 @@ export function RemoteControlBlock() {
             type="button"
             onClick={() => void refetch()}
             class="flex-shrink-0 text-[11px] font-mono uppercase tracking-wider text-red-200 hover:text-white border border-red-500/40 hover:border-red-400/70 rounded px-2 py-1"
-          >Retry</button>
+          >{t('Retry')}</button>
         </div>
       </Show>
       <Show when={actionError()}>
@@ -217,15 +215,14 @@ export function RemoteControlBlock() {
         fallback={
           <div class="space-y-3">
             <p class="text-[11px] text-gray-500 leading-snug">
-              No remote token exists — remote calls are refused (401). Mint
-              one to hand to your personal agent.
+              {t('No remote token exists — remote calls are refused (401). Mint one to hand to your personal agent.')}
             </p>
             <button
               type="button"
               onClick={() => void rotate()}
               disabled={busy() !== null}
               class="text-[12px] font-mono uppercase tracking-wider text-emerald-300 hover:text-emerald-200 border border-emerald-500/30 hover:border-emerald-500/60 rounded px-3 py-1.5 disabled:opacity-50"
-            >{busy() === 'mint' ? 'Minting…' : 'Mint token'}</button>
+            >{busy() === 'mint' ? t('Minting…') : t('Mint token')}</button>
           </div>
         }
       >
@@ -233,8 +230,8 @@ export function RemoteControlBlock() {
           {/* Token */}
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">
-              <span class="font-mono text-[10px] uppercase tracking-wider text-gray-500">Bearer token</span>
-              <span class="text-[10px] text-gray-600">Never expires — rotate or revoke below.</span>
+              <span class="font-mono text-[10px] uppercase tracking-wider text-gray-500">{t('Bearer token')}</span>
+              <span class="text-[10px] text-gray-600">{t('Never expires — rotate or revoke below.')}</span>
             </div>
             <div class="flex gap-1.5 items-center">
               <code class="flex-1 min-w-0 truncate bg-[#020617] border border-gray-700/40 rounded px-2.5 py-1.5 text-[12px] font-mono text-gray-100 select-all">
@@ -244,14 +241,14 @@ export function RemoteControlBlock() {
                 type="button"
                 onClick={() => setRevealed((v) => !v)}
                 class="flex-shrink-0 text-[11px] font-mono text-gray-400 hover:text-gray-100 border border-gray-700/50 hover:border-gray-500/60 rounded px-2 py-1.5"
-                title={revealed() ? 'Hide token' : 'Reveal token'}
-              >{revealed() ? 'Hide' : 'Reveal'}</button>
+                title={revealed() ? t('Hide token') : t('Reveal token')}
+              >{revealed() ? t('Hide') : t('Reveal')}</button>
               <button
                 type="button"
                 onClick={() => copy('token', token() ?? '')}
                 class="flex-shrink-0 text-[11px] font-mono text-emerald-300 hover:text-emerald-200 border border-emerald-500/30 hover:border-emerald-500/60 rounded px-2 py-1.5"
-                title="Copy token to clipboard"
-              >{clip.isCopied('token') ? 'Copied ✓' : 'Copy'}</button>
+                title={t('Copy token to clipboard')}
+              >{clip.isCopied('token') ? t('Copied ✓') : t('Copy')}</button>
             </div>
           </div>
 
@@ -262,35 +259,35 @@ export function RemoteControlBlock() {
               onClick={() => void rotate()}
               disabled={busy() !== null}
               class="text-[11px] font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20 rounded px-2.5 py-1.5 disabled:opacity-50"
-              title="Mint a new token — the old one stops working immediately"
-            >{busy() === 'rotate' ? 'Regenerating…' : 'Regenerate'}</button>
+              title={t('Mint a new token — the old one stops working immediately')}
+            >{busy() === 'rotate' ? t('Regenerating…') : t('Regenerate')}</button>
             <button
               type="button"
               onClick={() => void revoke()}
               disabled={busy() !== null}
               class="text-[11px] font-mono text-red-300 bg-red-500/10 border border-red-500/30 hover:bg-red-500/20 rounded px-2.5 py-1.5 disabled:opacity-50"
-              title="Destroy the token — your personal agent loses access to ALL projects immediately"
-            >{busy() === 'delete' ? 'Revoking…' : 'Revoke'}</button>
+              title={t('Destroy the token — your personal agent loses access to ALL projects immediately')}
+            >{busy() === 'delete' ? t('Revoking…') : t('Revoke')}</button>
           </div>
 
           {/* Connection snippet — collapsed by default (it's a wall of
               text most operators only need once); Show/Hide toggles it. */}
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">
-              <span class="font-mono text-[10px] uppercase tracking-wider text-gray-500">Connection snippet</span>
+              <span class="font-mono text-[10px] uppercase tracking-wider text-gray-500">{t('Connection snippet')}</span>
               <div class="flex gap-1.5">
                 <button
                   type="button"
                   onClick={() => setSnippetOpen((v) => !v)}
                   class="text-[11px] font-mono uppercase tracking-wider text-gray-400 hover:text-gray-100 border border-gray-700/50 hover:border-gray-500/60 rounded px-2 py-1"
                   aria-expanded={snippetOpen()}
-                >{snippetOpen() ? 'Hide' : 'Show'}</button>
+                >{snippetOpen() ? t('Hide') : t('Show')}</button>
                 <button
                   type="button"
                   onClick={() => copy('snippet', connectionSnippet(token()!))}
                   class="text-[11px] font-mono uppercase tracking-wider text-emerald-300 hover:text-emerald-200 border border-emerald-500/30 hover:border-emerald-500/60 rounded px-2 py-1"
-                  title="Copy the ready-to-paste snippet (includes the real token)"
-                >{clip.isCopied('snippet') ? 'Copied ✓' : 'Copy'}</button>
+                  title={t('Copy the ready-to-paste snippet (includes the real token)')}
+                >{clip.isCopied('snippet') ? t('Copied ✓') : t('Copy')}</button>
               </div>
             </div>
             <Show when={snippetOpen()}>
@@ -298,10 +295,8 @@ export function RemoteControlBlock() {
                 {connectionSnippet(revealed() ? token()! : '<token — use Copy>')}
               </pre>
               <p class="text-[10px] text-gray-600 leading-snug">
-                Hand this to your personal agent. The copied version always
-                contains the real token. Set <code class="font-mono">X-MeshKore-Project</code>{' '}
-                per call to pick the target project; the endpoint is this
-                machine's shared daemon (loopback only). Full playbook:{' '}
+                {t('Hand this to your personal agent. The copied version always contains the real token. Set')}{' '}<code class="font-mono">X-MeshKore-Project</code>{' '}
+                {t("per call to pick the target project; the endpoint is this machine's shared daemon (loopback only). Full playbook:")}{' '}
                 <code class="font-mono">{COMMS_DOC}</code>.
               </p>
             </Show>

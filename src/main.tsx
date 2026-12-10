@@ -7,6 +7,7 @@ import { startCockpitVersionPoll, COCKPIT_COMMIT, COCKPIT_VERSION } from '~/lib/
 import { installDebugTransport } from '~/lib/debug-transport';
 import { installGlobalErrorCapture } from '~/lib/global-errors';
 import { auditLocalStorage } from '~/lib/storage-audit';
+import { t } from '~/lib/i18n';
 import './index.css';
 
 // SRL4 — drop stale localStorage keys before anything reads from it.
@@ -56,8 +57,8 @@ try {
   root.innerHTML = `
     <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;color:#fee2e2;background:#020617;font-family:system-ui,sans-serif">
       <div style="max-width:36rem">
-        <h1 style="font-size:1.5rem;font-weight:700;margin-bottom:0.75rem">Architect failed to boot</h1>
-        <p style="opacity:0.8;margin-bottom:1rem">The Solid runtime threw on mount. Check the browser console for the full stack.</p>
+        <h1 style="font-size:1.5rem;font-weight:700;margin-bottom:0.75rem">${t('Architect failed to boot')}</h1>
+        <p style="opacity:0.8;margin-bottom:1rem">${t('The Solid runtime threw on mount. Check the browser console for the full stack.')}</p>
         <pre style="background:#0f172a;border:1px solid #1f2937;border-radius:0.5rem;padding:0.75rem;font-size:0.85rem;overflow:auto">${(err as Error)?.stack ?? String(err)}</pre>
       </div>
     </div>

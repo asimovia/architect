@@ -30,6 +30,7 @@ import { detectQuotaError } from './quota-error';
 import { convAgentId, convAgentName } from './agent-identity';
 import { formatBubbleTs } from './format';
 import { StreamingIdleHint, StreamingTail, ThinkingPlaceholder } from './streaming';
+import { t } from '~/lib/i18n';
 
 /** V89.2 — cancel the turn running in `conv`. */
 export function stopConv(conv: string): void {
@@ -67,7 +68,7 @@ export function AssistantBubble(props: { conv: string; msg: ChatMsg; headerless?
             <span class="font-mono text-[10px] text-gray-600 pl-2 flex-shrink-0">
               <time dateTime={props.msg.ts}>{formatBubbleTs(props.msg.ts!)}</time>
               <Show when={props.msg.cancelled}>
-                <span class="ml-2 text-red-400/80 uppercase tracking-wider">· cancelled</span>
+                <span class="ml-2 text-red-400/80 uppercase tracking-wider">· {t('cancelled')}</span>
               </Show>
             </span>
           </Show>
@@ -79,7 +80,7 @@ export function AssistantBubble(props: { conv: string; msg: ChatMsg; headerless?
           ts={props.msg.ts}
           align="left"
           tone={props.msg.cancelled ? 'cancelled' : 'agent'}
-          suffix={props.msg.cancelled ? 'cancelled' : undefined}
+          suffix={props.msg.cancelled ? t('cancelled') : undefined}
           onStop={props.msg.streaming && !props.msg.cancelled ? () => stopConv(props.conv) : undefined}
         />
       </Show>
@@ -105,7 +106,7 @@ export function AssistantBubble(props: { conv: string; msg: ChatMsg; headerless?
               fallback={
                 <CollapsibleText text={bodyText()} markdown>
                   <Show when={props.msg.cancelled}>
-                    <span class="text-red-400/80 text-[11px]"> · cancelled</span>
+                    <span class="text-red-400/80 text-[11px]"> · {t('cancelled')}</span>
                   </Show>
                 </CollapsibleText>
               }

@@ -12,6 +12,7 @@
 import { createSignal, createEffect, onCleanup, For, Show } from 'solid-js';
 import { daemonStore } from '~/state/daemon';
 import type { DaemonEvent } from '~/lib/ws';
+import { t } from '~/lib/i18n';
 
 export interface CronEventLine {
   ts: string;
@@ -35,24 +36,24 @@ function lineFromEvent(ev: DaemonEvent): CronEventLine | null {
     case 'cron.fired':
       return {
         ts, type: ev.type, level: 'info',
-        text: `fired (reason=${String(ev.reason ?? 'scheduled')}, pid=${String(ev.pid ?? '?')})`,
+        text: t('fired (reason={reason}, pid={pid})', { reason: String(ev.reason ?? 'scheduled'), pid: String(ev.pid ?? '?') }),
       };
     case 'cron.finished': {
       const status = String(ev.status ?? 'unknown');
       const level: CronEventLine['level'] = status === 'ok' ? 'ok' : 'error';
       return {
         ts, type: ev.type, level,
-        text: `finished status=${status} exit=${String(ev.exit ?? '?')} dur=${String(ev.duration_sec ?? '?')}s`,
+        text: t('finished status={status} exit={exit} dur={dur}s', { status, exit: String(ev.exit ?? '?'), dur: String(ev.duration_sec ?? '?') }),
       };
     }
     case 'cron.skipped':
-      return { ts, type: ev.type, level: 'warn', text: `skipped — ${String(ev.reason ?? 'unknown')}` };
+      return { ts, type: ev.type, level: 'warn', text: t('skipped — {reason}', { reason: String(ev.reason ?? 'unknown') }) };
     case 'cron.error':
-      return { ts, type: ev.type, level: 'error', text: `error: ${String(ev.error ?? 'unknown')}` };
+      return { ts, type: ev.type, level: 'error', text: t('error: {error}', { error: String(ev.error ?? 'unknown') }) };
     case 'cron.timeout':
-      return { ts, type: ev.type, level: 'error', text: 'timeout — daemon will SIGTERM/SIGKILL' };
+      return { ts, type: ev.type, level: 'error', text: t('timeout — daemon will SIGTERM/SIGKILL') };
     case 'cron.would_have_fired':
-      return { ts, type: ev.type, level: 'warn', text: 'would have fired (not coordinator)' };
+      return { ts, type: ev.type, level: 'warn', text: t('would have fired (not coordinator)') };
     default:
       return null;
   }
@@ -94,14 +95,14 @@ export default function CronLogViewer(props: { jobId: string }) {
   return (
     <div class="flex-1 min-h-0 flex flex-col bg-gray-950/60 border border-gray-800/60 rounded-lg overflow-hidden">
       <div class="px-3 py-2 border-b border-gray-800/60 flex items-center justify-between">
-        <span class="text-[11px] font-mono text-gray-500">cron.* events — live tail</span>
+        <span class="text-[11px] font-mono text-gray-500">{t('cron.* events — live tail')}</span>
         <span class="text-[10px] text-gray-600">{lines().length} / {RING_CAP}</span>
       </div>
       <div ref={scrollEl} class="flex-1 min-h-0 overflow-y-auto px-3 py-2 font-mono text-[11px] leading-relaxed">
         <Show
           when={lines().length > 0}
           fallback={
-            <p class="text-gray-600 italic">Waiting for events… Trigger a run, or wait for the next scheduled fire.</p>
+            <p class="text-gray-600 italic">{t('Waiting for events… Trigger a run, or wait for the next scheduled fire.')}</p>
           }
         >
           <For each={lines()}>

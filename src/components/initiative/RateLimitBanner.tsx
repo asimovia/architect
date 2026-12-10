@@ -15,6 +15,7 @@ import { For, Show, createMemo } from 'solid-js';
 import { daemonStore, daemonHealth } from '~/state/daemon';
 import { hhmm } from '~/lib/format-time';
 import { log } from '~/lib/log';
+import { t } from '~/lib/i18n';
 
 interface PausedRow {
   label: string;
@@ -99,19 +100,18 @@ export function RateLimitBanner() {
           <div class="flex-1 min-w-0">
             <p class="font-medium text-rose-200">
               {paused().length === 1
-                ? 'Quota pool paused — rate-limited'
-                : `${paused().length} quota pools paused — rate-limited`}
+                ? t('Quota pool paused — rate-limited')
+                : t('{n} quota pools paused — rate-limited', { n: paused().length })}
             </p>
             <p class="text-rose-100/75 text-xs mt-1 leading-relaxed">
-              Dispatches against these pools will return 503 until the cooldown expires. The daemon's
-              QuotaProber re-checks each one every ~minute and auto-unpauses when the upstream window resets.
+              {t("Dispatches against these pools will return 503 until the cooldown expires. The daemon's QuotaProber re-checks each one every ~minute and auto-unpauses when the upstream window resets.")}
             </p>
             <div class="mt-3 space-y-1.5">
               <For each={paused()}>
                 {(p) => (
                   <div class="flex flex-wrap items-center gap-2 text-xs text-rose-100/80">
                     <code class="font-mono px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/40 text-rose-100">{p.label}</code>
-                    <span class="text-gray-400">until</span>
+                    <span class="text-gray-400">{t('until')}</span>
                     <span class="font-mono text-rose-200">{hhmm(p.expires_at) || p.expires_at}</span>
                     <Show when={p.consecutive > 1}>
                       <span class="text-amber-300/80 font-mono">×{p.consecutive}</span>
@@ -127,7 +127,7 @@ export function RateLimitBanner() {
                       onClick={() => { void unpause(p.unpauseUrl); }}
                       class="ml-auto px-2 py-0.5 rounded-md text-[10px] font-mono uppercase tracking-wider border bg-rose-500/15 hover:bg-rose-500/30 text-rose-200 border-rose-500/40"
                     >
-                      Unpause now
+                      {t('Unpause now')}
                     </button>
                   </div>
                 )}

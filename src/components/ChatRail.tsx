@@ -6,6 +6,7 @@ import { uiStore } from '~/state/ui';
 import { loadRailOrder, saveRailOrder } from './chat/rail-order';
 import { railTree } from '~/lib/rail-tree';
 import { teamPicker } from '~/state/team-picker';
+import { t } from '~/lib/i18n';
 
 // 2026-06-10 — three responsive layouts (operator request:
 // "3 responsive widths con 3 formatos distintos"):
@@ -218,11 +219,11 @@ export default function ChatRail() {
                This CTA seeds the onboarding conv, so use the master-architect
                pink — matches what the operator will see right after clicking. */
             style={{ 'border-left': `3px solid ${agentVisualColor(ONBOARDING_CONV_ID, null)}` }}
-            title="Talk to the Coordinator — kicks off the project's roadmap"
+            title={t("Talk to the Coordinator — kicks off the project's roadmap")}
           >
-            <div class="text-[11px] font-mono text-emerald-300 mb-1">⬢ General coder</div>
+            <div class="text-[11px] font-mono text-emerald-300 mb-1">⬢ {t('General coder')}</div>
             <div class="text-[11px] text-gray-400 leading-snug">
-              No agents yet. Click here to talk to the Coordinator and scaffold the roadmap, or use ＋ above to create a typed agent.
+              {t('No agents yet. Click here to talk to the Coordinator and scaffold the roadmap, or use ＋ above to create a typed agent.')}
             </div>
           </button>
         </Show>

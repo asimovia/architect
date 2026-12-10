@@ -20,6 +20,8 @@
  * GREEN doesn't render here — see ValidationGreenBadge.
  */
 
+import { t } from '~/lib/i18n';
+
 export const VALIDATION_RED_MARKER = '═══ VALIDATION RED ═══';
 export const VALIDATION_GREEN_MARKER = '═══ VALIDATION GREEN ═══';
 
@@ -73,8 +75,8 @@ export default function ValidationBlock(props: { conv: string; text: string }) {
   // just the architect's content. Contract: "═══ VALIDATION RED ═══"
   // on the first line, then body, then optional closing "═══" line.
   const body = (): string => {
-    const t = props.text.trimStart();
-    const lines = t.split('\n');
+    const text = props.text.trimStart();
+    const lines = text.split('\n');
     if (lines[0]?.trim() === VALIDATION_RED_MARKER) lines.shift();
     for (let i = lines.length - 1; i >= 0; i--) {
       const ln = lines[i]?.trim() ?? '';
@@ -92,24 +94,24 @@ export default function ValidationBlock(props: { conv: string; text: string }) {
       <div class="flex items-center gap-2 mb-2">
         <span aria-hidden="true" class="text-base">🔍</span>
         <h3 class="text-[13px] font-semibold text-red-200 tracking-tight">
-          Roadmap validation — needs your input before the pass starts
+          {t('Roadmap validation — needs your input before the pass starts')}
         </h3>
       </div>
       <pre class="whitespace-pre-wrap text-[13px] text-gray-200 leading-relaxed font-sans mb-4">{body()}</pre>
       <div class="border-t border-red-500/20 pt-3 text-[12px] text-red-200/90 leading-relaxed">
-        <p class="mb-1.5"><span aria-hidden="true">↓</span> Answer below in the chat. Three options:</p>
+        <p class="mb-1.5"><span aria-hidden="true">↓</span> {t('Answer below in the chat. Three options:')}</p>
         <ul class="space-y-1 pl-4 list-none">
           <li>
             <span class="font-mono text-emerald-300/90">free-form</span>
-            <span class="text-red-200/70"> — reply with answers to the questions above and I&rsquo;ll re-validate.</span>
+            <span class="text-red-200/70">{' — '}{t('reply with answers to the questions above and I’ll re-validate.')}</span>
           </li>
           <li>
             <span class="font-mono text-emerald-300/90">proceed</span>
-            <span class="text-red-200/70"> — skip the questions, run a best-effort pass with defaults.</span>
+            <span class="text-red-200/70">{' — '}{t('skip the questions, run a best-effort pass with defaults.')}</span>
           </li>
           <li>
             <span class="font-mono text-emerald-300/90">rework</span>
-            <span class="text-red-200/70"> — stop the pass. The coordinator (A001) and I will improve the roadmap with you first.</span>
+            <span class="text-red-200/70">{' — '}{t('stop the pass. The coordinator (A001) and I will improve the roadmap with you first.')}</span>
           </li>
         </ul>
       </div>

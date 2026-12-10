@@ -33,6 +33,7 @@ import { isQueued as isQueuedFn, stageInitiative, unstageInitiative } from '~/li
 import { useRecord } from '~/lib/use-record';
 import { parseInitiativeBody } from '~/lib/task-id';
 import { mcAlert } from '~/lib/modal';
+import { t } from '~/lib/i18n';
 
 export default function InitiativeCard(props: {
   initiative: InitiativeRow;
@@ -128,7 +129,7 @@ export default function InitiativeCard(props: {
       client.projectSet(props.initiative.id, { status: 'active' }, props.initiative.rev),
     );
     if (!res.ok && res.failure !== 'conflict') {
-      void mcAlert(res.error, { title: 'Could not move the initiative' });
+      void mcAlert(res.error, { title: t('Could not move the initiative') });
     }
   };
 
@@ -157,24 +158,26 @@ export default function InitiativeCard(props: {
 
   const statusLabel = (): string => {
     const s = vstate();
-    if (s === 'done') return 'DONE';
+    if (s === 'done') return t('DONE');
     // V107.43 — terminology unified with the chat rail + AgentCard, which
     // both label a live conv "working". The roadmap previously said
     // RUNNING; the operator asked for ONE word everywhere. Internal
     // state name + CSS class stay `running` (theme vars, .is-running).
-    if (s === 'running') return 'WORKING';
-    return s.toUpperCase();
+    if (s === 'running') return t('WORKING');
+    if (s === 'backlog') return t('BACKLOG');
+    if (s === 'next') return t('NEXT');
+    return t('ACTIVE');
   };
 
   const nodeTitle = (): string => {
     if (isWorking()) {
       const who = liveAgentsHere().map((e) => e.agent_id || e.conv).join(' · ');
-      return `Stop architect — ${who}`;
+      return t('Stop architect — {who}', { who });
     }
-    if (vstate() === 'done') return 'Completed — archived (cannot be moved)';
-    if (vstate() === 'backlog') return 'Move to active';
-    if (isQueued()) return 'Queued — click to remove';
-    return `Add to queue — #${props.initiative.id}`;
+    if (vstate() === 'done') return t('Completed — archived (cannot be moved)');
+    if (vstate() === 'backlog') return t('Move to active');
+    if (isQueued()) return t('Queued — click to remove');
+    return t('Add to queue — #{id}', { id: props.initiative.id });
   };
 
   let rowRef: HTMLLIElement | undefined;
@@ -227,26 +230,26 @@ export default function InitiativeCard(props: {
           onKeyDown={onRowKey}
         >
           <Show when={props.initiative.id}>
-            <span class="rt-id" aria-label={`initiative id ${props.initiative.id}`}>
+            <span class="rt-id" aria-label={t('initiative id {id}', { id: props.initiative.id })}>
               #{props.initiative.id}
             </span>
           </Show>
           <h3 class="rt-title">{props.initiative.title ?? props.initiative.id}</h3>
           <span class={`rt-statlabel is-${vstate()}`}>{statusLabel()}</span>
           <Show when={viewStore.isRecentlyCreatedInit(props.initiative.id)}>
-            <span class="rt-new-badge" aria-label="just created">✨ NEW</span>
+            <span class="rt-new-badge" aria-label={t('just created')}>✨ {t('NEW')}</span>
           </Show>
           <Show when={isArchived()}>
-            <span class="rt-archived-tag">ARCHIVED</span>
+            <span class="rt-archived-tag">{t('ARCHIVED')}</span>
           </Show>
         </div>
 
         <div class="rt-meta">
           <span
             class="rt-badge rt-badge-tasks"
-            title={`${done()} of ${counted().length} tasks done${
+            title={`${t('{done} of {total} tasks done', { done: done(), total: counted().length })}${
               props.tasks.length !== counted().length
-                ? ` (${props.tasks.length - counted().length} cancelled, not counted)`
+                ? t(' ({n} cancelled, not counted)', { n: props.tasks.length - counted().length })
                 : ''
             }`}
           >
@@ -257,15 +260,15 @@ export default function InitiativeCard(props: {
             </Show>
             <span>
               {counted().length > 0 ? `${done()}/${counted().length}` : '0'}
-              <span style={{ opacity: .55 }}> tasks</span>
+              <span style={{ opacity: .55 }}> {t('tasks')}</span>
             </span>
           </span>
           <Show when={moduleCount() > 0}>
-            <span class="rt-badge rt-badge-modules" title={`${moduleCount()} module${moduleCount() === 1 ? '' : 's'} touched`}>
+            <span class="rt-badge rt-badge-modules" title={moduleCount() === 1 ? t('1 module touched') : t('{n} modules touched', { n: moduleCount() })}>
               <span class="rt-badge-dot" />
               <span>
                 {moduleCount()}
-                <span style={{ opacity: .55 }}> module{moduleCount() === 1 ? '' : 's'}</span>
+                <span style={{ opacity: .55 }}> {moduleCount() === 1 ? t('module') : t('modules')}</span>
               </span>
             </span>
           </Show>
@@ -284,7 +287,7 @@ export default function InitiativeCard(props: {
               class="rt-toggle-more"
               onClick={toggleDesc}
             >
-              {descExpanded() ? '— show less' : '+ show more'}
+              {descExpanded() ? t('— show less') : t('+ show more')}
             </button>
           </Show>
         </Show>
@@ -298,7 +301,7 @@ export default function InitiativeCard(props: {
             when={sorted().length > 0}
             fallback={
               <p class="rt-desc" style={{ 'font-style': 'italic', opacity: 0.7 }}>
-                No tasks linked to this initiative yet.
+                {t('No tasks linked to this initiative yet.')}
               </p>
             }
           >

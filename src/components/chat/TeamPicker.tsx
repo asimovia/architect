@@ -18,6 +18,7 @@ import { memberName, teamStore, type TeamMember } from '~/state/team';
 import { teamPicker } from '~/state/team-picker';
 import { DEFAULT_EFFORT } from '~/lib/models';
 import { MemberAvatar } from '~/components/team/MemberAvatar';
+import { t } from '~/lib/i18n';
 
 const ARCHITECT_IDS = new Set(['a01', 'architect', 'architect-master']);
 
@@ -57,18 +58,18 @@ export default function TeamPicker() {
     <div class="flex-1 min-h-0 overflow-y-auto flex justify-center p-6">
       <div class="w-full max-w-xl flex flex-col gap-4">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-gray-100">New agent</h2>
+          <h2 class="text-sm font-semibold text-gray-100">{t('New agent')}</h2>
           <button
             type="button"
             onClick={() => teamPicker.close()}
             class="text-[11px] text-gray-500 hover:text-gray-200"
-            title="Close (Esc)"
-          >close ✕</button>
+            title={t('Close (Esc)')}
+          >{t('close')} ✕</button>
         </div>
 
         <Show
           when={teamStore.state.list.length > 0}
-          fallback={<p class="text-[12px] text-gray-500">{teamStore.state.hydrated ? 'This project has no team members. Add one in the Team tab.' : 'Loading the team…'}</p>}
+          fallback={<p class="text-[12px] text-gray-500">{teamStore.state.hydrated ? t('This project has no team members. Add one in the Team tab.') : t('Loading the team…')}</p>}
         >
           <Show when={lead()}>
             {(m) => (
@@ -81,10 +82,10 @@ export default function TeamPicker() {
                 <div class="flex items-center gap-2">
                   <MemberAvatar name={memberName(m())} size="sm" />
                   <span class="font-semibold text-gray-100">{memberName(m())}</span>
-                  <span class="ml-auto text-[10px] uppercase tracking-wider text-emerald-300">recommended</span>
+                  <span class="ml-auto text-[10px] uppercase tracking-wider text-emerald-300">{t('recommended')}</span>
                 </div>
                 <p class="mt-1 text-[12px] text-gray-300 leading-snug">
-                  Coordinates the rest of the team. Give it the goal; it hands each step to the right teammate.
+                  {t('Coordinates the rest of the team. Give it the goal; it hands each step to the right teammate.')}
                 </p>
                 <p class="mt-1 text-[10px] font-mono text-gray-500">{engine(m())}</p>
               </button>
@@ -93,7 +94,7 @@ export default function TeamPicker() {
 
           <Show when={rest().length > 0}>
             <div class="text-[11px] text-gray-500 mt-2">
-              Or work with one profile directly — useful to run two things at once.
+              {t('Or work with one profile directly — useful to run two things at once.')}
             </div>
             <div class="flex flex-col gap-1.5">
               <For each={rest()}>
@@ -107,7 +108,7 @@ export default function TeamPicker() {
                       <MemberAvatar name={memberName(m)} size="sm" />
                       <span class="text-[13px] text-gray-100">{memberName(m)}</span>
                       <Show when={m.exposure === 'external'}>
-                        <span class="text-[10px] px-1 rounded border border-sky-500/40 text-sky-300">public</span>
+                        <span class="text-[10px] px-1 rounded border border-sky-500/40 text-sky-300">{t('public')}</span>
                       </Show>
                       <span class="ml-auto text-[10px] font-mono text-gray-500">{engine(m)}</span>
                     </div>

@@ -4,9 +4,18 @@
  * is CDN-loaded lazily (see cdn-loaders).
  */
 
-import { createMemo, createResource, createSignal, For, Show } from 'solid-js';
+import { createMemo, createResource, createSignal, For, Show, type JSX } from 'solid-js';
 import { renderDiagram } from '~/lib/diagram-render';
 import { diagramsForScope, type DiagramRef } from '~/components/modules-tree/doc-index';
+import { t } from '~/lib/i18n';
+
+/** A translated sentence with markup inside: `{slot}`s become the given nodes. */
+function rich(s: string, slots: Record<string, JSX.Element>): JSX.Element[] {
+  return s.split(/(\{\w+\})/).map((p) => {
+    const m = /^\{(\w+)\}$/.exec(p);
+    return m && m[1] && m[1] in slots ? slots[m[1]] : p;
+  });
+}
 
 function kindIcon(kind: string): string {
   return kind === 'sequence' ? '⟿' : kind === 'schema' ? '⌑' : kind === 'flow' ? '⇢' : '◇';
@@ -30,8 +39,9 @@ export default function DiagramsPanel(props: { moduleId: string | null }) {
       when={diagrams().length > 0}
       fallback={
         <div class="text-gray-500 text-sm px-4 py-6">
-          No diagrams for this scope. Diagrams are mermaid sources stored as
-          records under their doc: <span class="font-mono">docs/&lt;category&gt;/&lt;slug&gt;/diagrams/&lt;name&gt;.mmd</span>.
+          {rich(t('No diagrams for this scope. Diagrams are mermaid sources stored as records under their doc: {path}.'), {
+            path: <span class="font-mono">docs/&lt;category&gt;/&lt;slug&gt;/diagrams/&lt;name&gt;.mmd</span>,
+          })}
         </div>
       }
     >
@@ -68,7 +78,7 @@ export default function DiagramsPanel(props: { moduleId: string | null }) {
               when={svg() !== undefined}
               fallback={
                 <p class="text-center text-gray-500 py-8 text-sm">
-                  {svg.error ? `Could not load diagram (${String(svg.error)}).` : 'Loading diagram…'}
+                  {svg.error ? t('Could not load diagram ({error}).', { error: String(svg.error) }) : t('Loading diagram…')}
                 </p>
               }
             >

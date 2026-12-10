@@ -32,6 +32,7 @@ import { runArchitectOnScope } from '~/lib/architect-dispatch';
 import { queuedIds, queueView, setQueue } from '~/lib/queue';
 import { EXIT_ANIM_MS, exitingInitiatives } from '~/lib/roadmap-auto-archive';
 import { allTasksComplete, taskProgress } from '~/lib/task-status';
+import { t } from '~/lib/i18n';
 
 export default function InitiativesPanel() {
   // FC-2 — the visibility filter is persisted per-project in viewStore so a
@@ -256,7 +257,7 @@ export default function InitiativesPanel() {
           </Show>
 
           <p class="text-xs text-gray-600 mt-6">
-            {filtered().length} of {allInitiatives().length} initiatives · {allTasks().length} tasks · live from daemon
+            {t('{shown} of {total} initiatives · {tasks} tasks · live from daemon', { shown: filtered().length, total: allInitiatives().length, tasks: allTasks().length })}
           </p>
         </div>
       </Show>
@@ -267,9 +268,9 @@ export default function InitiativesPanel() {
 function QueueEmpty() {
   return (
     <div class="text-center py-16 text-gray-500">
-      <p class="text-sm">The queue is empty.</p>
+      <p class="text-sm">{t('The queue is empty.')}</p>
       <p class="text-xs text-gray-600 mt-2">
-        Click <span class="text-cyan-300/80">＋</span> on an <span class="text-amber-300/80">active</span> story to add it to the queue, then <span class="text-cyan-300/80">Run queue</span>. The queue is temporary — it doesn't move anything in the roadmap.
+        {t('Click')} <span class="text-cyan-300/80">＋</span> {t('on an')} <span class="text-amber-300/80">{t('active')}</span> {t('story to add it to the queue, then')} <span class="text-cyan-300/80">{t('Run queue')}</span>{t(". The queue is temporary — it doesn't move anything in the roadmap.")}
       </p>
     </div>
   );
@@ -280,8 +281,8 @@ function NoMatch(props: { totalInitiatives: number }) {
     <div class="text-center py-16 text-gray-500">
       <p class="text-sm">
         {props.totalInitiatives === 0
-          ? 'No initiatives loaded yet.'
-          : 'No initiatives match this filter.'}
+          ? t('No initiatives loaded yet.')
+          : t('No initiatives match this filter.')}
       </p>
     </div>
   );

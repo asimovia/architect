@@ -6,6 +6,7 @@ import ModuleNode from './ModuleNode';
 import { buildModuleTree, modulePasses } from './modules-tree/tree-build';
 import { projectDocs } from './modules-tree/doc-index';
 import { MODULES_COUNT_MIN_PX } from './modules-tree/widths';
+import { t } from '~/lib/i18n';
 
 export default function ModulesTree(props: { selected: string | null; onSelect: (id: string | null) => void }) {
   // V84 — module expansion lives in viewStore, persisted per-project.
@@ -47,7 +48,7 @@ export default function ModulesTree(props: { selected: string | null; onSelect: 
               (chevron column + dot column). */}
           <span class="w-3.5 flex-shrink-0" aria-hidden="true" />
           <span class="w-1.5 flex-shrink-0" aria-hidden="true" />
-          <span class="truncate flex-1">All</span>
+          <span class="truncate flex-1">{t('All')}</span>
           <Show when={uiStore.state.modulesRailWidth >= MODULES_COUNT_MIN_PX}>
             <span class="font-mono text-[10px] text-gray-500 flex-shrink-0">{allTasks().length}</span>
           </Show>
@@ -68,7 +69,7 @@ export default function ModulesTree(props: { selected: string | null; onSelect: 
         </For>
         <Show when={allModules().length === 0}>
           <p class="text-xs text-gray-600 px-2 mt-3 leading-relaxed">
-            No modules in this project yet. Add one with <span class="font-mono">meshkore.py new modules id=&lt;id&gt;</span>.
+            {t('No modules in this project yet. Add one with')} <span class="font-mono">meshkore.py new modules id=&lt;id&gt;</span>.
           </p>
         </Show>
 
@@ -78,7 +79,7 @@ export default function ModulesTree(props: { selected: string | null; onSelect: 
             `doc:<category>/<slug>`. */}
         <Show when={projectDocs().length > 0}>
           <div class="mt-4 pt-3 border-t border-gray-800/60">
-            <div class="text-xs font-mono uppercase tracking-wider text-gray-500 px-2 mb-1">Project</div>
+            <div class="text-xs font-mono uppercase tracking-wider text-gray-500 px-2 mb-1">{t('Project')}</div>
             <For each={projectDocs()}>
               {(d) => (
                 <button
@@ -92,12 +93,12 @@ export default function ModulesTree(props: { selected: string | null; onSelect: 
                 >
                   <span class="w-3.5 flex-shrink-0" aria-hidden="true" />
                   <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 bg-blue-400/80"
-                    title="Has context — open in CONTEXT tab"
-                    aria-label="has context doc" />
+                    title={t('Has context — open in CONTEXT tab')}
+                    aria-label={t('has context doc')} />
                   <span class="truncate flex-1" title={`${d.category}/${d.slug}`}>{d.label}</span>
                   <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 bg-orange-400"
-                    title="Has diagrams — open in DIAGRAMS tab"
-                    aria-label="has diagram(s)" />
+                    title={t('Has diagrams — open in DIAGRAMS tab')}
+                    aria-label={t('has diagram(s)')} />
                   <span class="font-mono text-[9px] text-gray-600 uppercase tracking-wider">{d.category}</span>
                 </button>
               )}

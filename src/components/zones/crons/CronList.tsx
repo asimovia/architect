@@ -9,21 +9,23 @@
 import { For, Show } from 'solid-js';
 import type { CronJob } from '~/lib/daemon-client';
 import TriggerNowButton from './TriggerNowButton';
+import { t } from '~/lib/i18n';
+import { rich } from '../rich';
 
 function relativeNextRun(iso: string): string {
-  const t = Date.parse(iso);
-  if (!Number.isFinite(t)) return iso;
-  const deltaMs = t - Date.now();
+  const at = Date.parse(iso);
+  if (!Number.isFinite(at)) return iso;
+  const deltaMs = at - Date.now();
   const abs = Math.abs(deltaMs);
-  const sign = deltaMs >= 0 ? 'in' : 'ago';
+  const rel = (n: string): string => (deltaMs >= 0 ? t('in {n}', { n }) : t('{n} ago', { n }));
   const sec = Math.round(abs / 1000);
-  if (sec < 60) return `${sign === 'in' ? 'in' : ''} ${sec}s ${sign === 'ago' ? 'ago' : ''}`.trim();
+  if (sec < 60) return rel(`${sec}s`);
   const min = Math.round(sec / 60);
-  if (min < 60) return `${sign === 'in' ? 'in' : ''} ${min}m ${sign === 'ago' ? 'ago' : ''}`.trim();
+  if (min < 60) return rel(`${min}m`);
   const hr = Math.round(min / 60);
-  if (hr < 48) return `${sign === 'in' ? 'in' : ''} ${hr}h ${sign === 'ago' ? 'ago' : ''}`.trim();
+  if (hr < 48) return rel(`${hr}h`);
   const days = Math.round(hr / 24);
-  return `${sign === 'in' ? 'in' : ''} ${days}d ${sign === 'ago' ? 'ago' : ''}`.trim();
+  return rel(`${days}d`);
 }
 
 export default function CronList(props: {
@@ -37,17 +39,19 @@ export default function CronList(props: {
   return (
     <div class="rounded-lg border border-gray-800/60 bg-gray-900/30 overflow-hidden">
       <div class="px-3 py-2 border-b border-gray-800/60 flex items-center justify-between text-[11px] font-mono">
-        <span class="text-gray-400">{props.jobs.length} job(s)</span>
+        <span class="text-gray-400">{t('{n} job(s)', { n: props.jobs.length })}</span>
         <span class={props.coordinator ? 'text-emerald-400' : 'text-amber-400'}>
-          {props.coordinator ? 'coordinator' : 'observer'}
+          {props.coordinator ? t('coordinator') : t('observer')}
         </span>
       </div>
       <Show
         when={props.jobs.length > 0}
         fallback={
           <div class="px-4 py-6 text-center text-xs text-gray-500">
-            No <span class="font-mono text-gray-400">crons:</span> entries in
-            <span class="font-mono text-gray-400"> cluster.yaml</span>.
+            {rich(t('No {key} entries in {file}.'), {
+              key: <span class="font-mono text-gray-400">crons:</span>,
+              file: <span class="font-mono text-gray-400">cluster.yaml</span>,
+            })}
           </div>
         }
       >
@@ -69,7 +73,7 @@ export default function CronList(props: {
                           : !job.enabled ? 'bg-gray-600'
                           : 'bg-emerald-400'
                         }`}
-                        title={job.running ? 'running' : job.enabled ? 'idle' : 'disabled'}
+                        title={job.running ? t('running') : job.enabled ? t('idle') : t('disabled')}
                       />
                       <span class="text-sm text-gray-100 font-medium truncate">{job.name}</span>
                       <span class="text-[10px] text-gray-500 font-mono shrink-0">{job.id}</span>
@@ -77,7 +81,7 @@ export default function CronList(props: {
                     <div class="mt-1 flex items-center gap-3 text-[11px] font-mono text-gray-500">
                       <span class="truncate">{job.schedule}</span>
                       <span class="shrink-0 text-gray-600">·</span>
-                      <span class="truncate">next {relativeNextRun(job.next_run)}</span>
+                      <span class="truncate">{t('next {when}', { when: relativeNextRun(job.next_run) })}</span>
                     </div>
                   </button>
                   <div class="px-3 pb-2 -mt-1 flex items-center gap-2">
@@ -87,9 +91,9 @@ export default function CronList(props: {
                       destructive={job.destructive}
                       disabled={!props.coordinator || !job.enabled || job.running}
                       disabledReason={
-                        !props.coordinator ? 'This daemon is not the cron coordinator.'
-                        : !job.enabled ? 'Job is disabled in cluster.yaml.'
-                        : job.running ? 'Already running.'
+                        !props.coordinator ? t('This daemon is not the cron coordinator.')
+                        : !job.enabled ? t('Job is disabled in cluster.yaml.')
+                        : job.running ? t('Already running.')
                         : undefined
                       }
                       onTrigger={() => props.onTrigger(job.id)}
@@ -100,7 +104,7 @@ export default function CronList(props: {
                         onClick={(e) => { e.stopPropagation(); void props.onCancel(job.id); }}
                         class="px-2 py-1 rounded-md text-[10px] font-medium bg-red-500/15 border border-red-500/30 text-red-300 hover:bg-red-500/25 transition-colors"
                       >
-                        Cancel run
+                        {t('Cancel run')}
                       </button>
                     </Show>
                   </div>

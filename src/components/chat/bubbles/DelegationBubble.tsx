@@ -19,6 +19,7 @@ import {
 import { progressLabel } from '~/lib/turn-progress';
 import { formatBubbleTs } from './format';
 import { AgentRack, type RackState } from './AgentRack';
+import { t } from '~/lib/i18n';
 
 const PILL: Record<DelegationStatus, string> = {
   working: 'text-emerald-200 border-emerald-500/40 bg-emerald-500/10',
@@ -68,14 +69,14 @@ export function DelegationBubble(props: { msg: ChatMsg }) {
         type="button"
         onClick={open}
         disabled={!card().child_conv}
-        title={card().child_conv ? `Open ${card().child_conv}` : undefined}
+        title={card().child_conv ? t('Open {conv}', { conv: card().child_conv ?? '' }) : undefined}
         class="w-full max-w-[85%] text-left rounded-lg px-2.5 py-2 border border-gray-800 bg-gray-800/25 hover:bg-gray-800/50 hover:border-gray-700 transition-colors disabled:cursor-default flex items-start gap-2.5"
       >
         {/* DLG2 — a status tile instead of a coloured left bar. */}
         <AgentRack state={rackState(card())} title={statusLabel(card().status, !!card().no_report)} />
         <div class="flex-1 min-w-0">
         <div class="flex items-center gap-2 min-w-0 text-[12px]">
-          <span class="text-gray-500 flex-shrink-0">→ Delegated to</span>
+          <span class="text-gray-500 flex-shrink-0">→ {t('Delegated to')}</span>
           <span class="font-semibold text-gray-200 truncate">{cardTitle(card())}</span>
           <span
             class={`font-mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded border flex-shrink-0 ${card().no_report ? NO_REPORT_PILL : PILL[card().status]}`}
@@ -84,7 +85,7 @@ export function DelegationBubble(props: { msg: ChatMsg }) {
           </span>
           <Show when={card().amendments > 0}>
             <span class="text-[10px] text-gray-500 flex-shrink-0">
-              amended ×{card().amendments}
+              {t('amended ×{n}', { n: card().amendments })}
             </span>
           </Show>
           <Show when={card().ts}>
@@ -121,7 +122,7 @@ export function DelegationBubble(props: { msg: ChatMsg }) {
             </div>
           </Show>
           <Show when={commit()}>
-            <div class="mt-1 font-mono text-[10.5px] text-gray-500">commit {commit()}</div>
+            <div class="mt-1 font-mono text-[10.5px] text-gray-500">{t('commit {sha}', { sha: commit() ?? '' })}</div>
           </Show>
         </Show>
         </div>

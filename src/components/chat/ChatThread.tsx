@@ -5,6 +5,7 @@ import { MessageBubble, PreparingBubble, ToolUseBubble, TaskLifecycleBubble, Aut
 import { waitingByConv } from '~/state/project';
 import { groupAutonomous, type StreamItem } from '~/lib/chat-stream';
 import { idleActionLabel } from '~/lib/turn-progress';
+import { t } from '~/lib/i18n';
 
 // V89.1 — Hard timeout for the preparing bubble. If no delta / final
 // / cancelled arrives within this window after a dispatch, the flag
@@ -194,7 +195,7 @@ export default function ChatThread(props: {
       <Show when={paging()?.loading}>
         <div class="flex items-center justify-center gap-2 py-2 text-[11px] text-gray-500">
           <span class="inline-block w-3 h-3 rounded-full border-2 border-gray-600 border-t-gray-300 animate-spin" />
-          Loading earlier messages…
+          {t('Loading earlier messages…')}
         </div>
       </Show>
       <Show
@@ -287,14 +288,14 @@ export default function ChatThread(props: {
  *  message lands or the fetch errors. */
 function ChatLoadingPlaceholder() {
   return (
-    <div class="flex flex-col gap-3 px-2 pt-4 opacity-70" aria-label="Loading chat history">
+    <div class="flex flex-col gap-3 px-2 pt-4 opacity-70" aria-label={t('Loading chat history')}>
       <div class="flex items-center gap-2 text-[11px] text-gray-500 font-mono uppercase tracking-wider">
         <span class="inline-flex items-center gap-1">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse-soft" />
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse-soft [animation-delay:150ms]" />
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse-soft [animation-delay:300ms]" />
         </span>
-        <span>Loading chat history…</span>
+        <span>{t('Loading chat history…')}</span>
       </div>
       {/* Skeleton bubbles — 3 graduated heights so it reads as "messages
           are coming" rather than a single rectangle. */}
@@ -325,7 +326,7 @@ function IdleActionLine(props: { label: string; childConv: string | null }) {
           <button
             type="button"
             onClick={() => chatStore.setActiveConv(child())}
-            title={`Open ${child()}`}
+            title={t('Open {conv}', { conv: child() })}
             class="font-mono text-[11px] text-emerald-300/80 hover:text-emerald-200 truncate text-left"
           >
             {props.label}
@@ -350,13 +351,13 @@ function WaitingOnPill(props: { children_: Array<{ conv: string; agent_id: strin
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse-soft [animation-delay:300ms]" />
       </span>
       <span class="flex flex-wrap items-center gap-1.5">
-        <span class="text-emerald-300/80">Waiting on</span>
+        <span class="text-emerald-300/80">{t('Waiting on')}</span>
         <For each={props.children_}>
           {(c) => (
             <button
               type="button"
               onClick={() => setActive(c.conv)}
-              title={`Open ${c.conv}`}
+              title={t('Open {conv}', { conv: c.conv })}
               class="font-mono text-[11px] px-1.5 py-0.5 rounded border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20"
             >
               {c.agent_id || c.conv.slice(0, 16)}

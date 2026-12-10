@@ -20,6 +20,8 @@ import { jobsStore, isJobLive } from '~/state/jobs';
 import JobsHeader from './jobs/JobsHeader';
 import JobRow from './jobs/JobRow';
 import JobCreateForm from './jobs/JobCreateForm';
+import { t } from '~/lib/i18n';
+import { rich } from './rich';
 
 export default function JobsPanel() {
   const [creating, setCreating] = createSignal(false);
@@ -56,16 +58,16 @@ export default function JobsPanel() {
           when={s.hydrated}
           fallback={
             <div class="flex-1 flex items-center justify-center text-xs text-gray-500">
-              Loading <span class="font-mono ml-1">/jobs</span>…
+              {t('Loading')} <span class="font-mono ml-1">/jobs</span>…
             </div>
           }
         >
           <div class="flex-1 min-h-0 overflow-y-auto">
             <div class="rounded-lg border border-gray-800/60 bg-gray-900/30 overflow-hidden max-w-3xl">
               <div class="px-3 py-2 border-b border-gray-800/60 flex items-center justify-between text-[11px] font-mono">
-                <span class="text-gray-400">{jobs().length} job(s)</span>
+                <span class="text-gray-400">{t('{n} job(s)', { n: jobs().length })}</span>
                 <span class={running() > 0 ? 'text-emerald-400' : 'text-gray-500'}>
-                  {running()} running
+                  {t('{n} running', { n: running() })}
                 </span>
               </div>
               <Show when={jobs().length > 0} fallback={<EmptyNotice />}>
@@ -94,10 +96,12 @@ export default function JobsPanel() {
 function EmptyNotice() {
   return (
     <div class="px-4 py-6 text-center text-xs text-gray-500 leading-relaxed">
-      Nothing running.
+      {t('Nothing running.')}
       <br />
-      Agents start jobs with <span class="font-mono text-gray-400">POST /jobs</span>; use
-      <span class="font-mono text-gray-400"> + new job</span> to start one yourself.
+      {rich(t('Agents start jobs with {api}; use {button} to start one yourself.'), {
+        api: <span class="font-mono text-gray-400">POST /jobs</span>,
+        button: <span class="font-mono text-gray-400">{t('+ new job')}</span>,
+      })}
     </div>
   );
 }
@@ -105,11 +109,11 @@ function EmptyNotice() {
 function UnsupportedNotice() {
   return (
     <div class="rounded-lg border border-gray-800/70 bg-gray-900/40 px-5 py-6 text-sm text-gray-400 max-w-3xl">
-      <p class="mb-2">This daemon has no jobs registry yet.</p>
+      <p class="mb-2">{t('This daemon has no jobs registry yet.')}</p>
       <p class="text-[12px] text-gray-500">
-        <span class="font-mono text-gray-400">GET /jobs</span> answers 404. The zone lights up on
-        its own once the daemon self-updates to a build that serves the jobs surface — nothing to
-        configure here.
+        {rich(t('{api} answers 404. The zone lights up on its own once the daemon self-updates to a build that serves the jobs surface — nothing to configure here.'), {
+          api: <span class="font-mono text-gray-400">GET /jobs</span>,
+        })}
       </p>
     </div>
   );

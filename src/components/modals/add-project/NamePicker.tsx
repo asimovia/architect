@@ -4,6 +4,7 @@
  * the folder name. Enter triggers Continue when non-empty.
  */
 import WizardStep from './WizardStep';
+import { t } from '~/lib/i18n';
 
 export default function NamePicker(props: {
   startKind: 'existing' | 'new' | null;
@@ -12,11 +13,11 @@ export default function NamePicker(props: {
   onSubmit: () => void;
 }) {
   const subtitle = props.startKind === 'existing'
-    ? 'This becomes the cluster id (used by the daemon and the mesh). It can match the folder name or be anything else. Lowercase, hyphens, no spaces.'
-    : 'This becomes the folder name AND the cluster id. Lowercase, hyphens, no spaces.';
+    ? t('This becomes the cluster id (used by the daemon and the mesh). It can match the folder name or be anything else. Lowercase, hyphens, no spaces.')
+    : t('This becomes the folder name AND the cluster id. Lowercase, hyphens, no spaces.');
 
   return (
-    <WizardStep title="What's the project called?" subtitle={subtitle}>
+    <WizardStep title={t("What's the project called?")} subtitle={subtitle}>
       <input
         type="text"
         autofocus

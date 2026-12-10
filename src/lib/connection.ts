@@ -26,6 +26,7 @@ import {
   saveTokenForCluster,
 } from './tokens';
 import { LAST_PROJECT_KEY } from './known-projects';
+import { t } from '~/lib/i18n';
 import { primeDiscoveryProbe } from '~/components/projects-rail/discovery';
 
 export type ConnectionStatus =
@@ -159,7 +160,7 @@ export async function connect(setStatus: (s: ConnectionStatus) => void): Promise
   }
 
   const ports = bootProbePorts();
-  setStatus({ kind: 'probing', message: `Looking for the daemon on ${ports.map((p) => `:${p}`).join(', ')}…` });
+  setStatus({ kind: 'probing', message: t('Looking for the daemon on {ports}…', { ports: ports.map((p) => `:${p}`).join(', ') }) });
   const probe = await probeLocal();
   if (!probe) {
     setStatus({ kind: 'no-daemon', portsTried: ports });

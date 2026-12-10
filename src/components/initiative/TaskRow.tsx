@@ -30,6 +30,7 @@ import { smartTs } from '~/lib/format-time';
 import { CollapsibleText } from '~/components/ui/CollapsibleText';
 import { isTaskOpen, toggleTaskOpen } from '~/components/initiative/task-expand-state';
 import { TaskDetail } from '~/components/initiative/TaskDetail';
+import { t } from '~/lib/i18n';
 
 type TaskVState = 'done' | 'working' | 'active' | 'blocked' | 'pending' | 'cancelled';
 type SummaryView = 'des' | 'res';
@@ -54,12 +55,12 @@ function taskModules(task: Task): string[] {
 }
 
 const TASK_STATE_TITLE: Record<TaskVState, string> = {
-  working: 'In progress — an agent is working on this task now',
-  done: 'Completed',
-  active: 'Active — ready to start',
-  blocked: 'Blocked',
-  pending: 'Pending',
-  cancelled: 'Cancelled — closed without being carried out; not counted in progress',
+  working: t('In progress — an agent is working on this task now'),
+  done: t('Completed'),
+  active: t('Active — ready to start'),
+  blocked: t('Blocked'),
+  pending: t('Pending'),
+  cancelled: t('Cancelled — closed without being carried out; not counted in progress'),
 };
 
 export function TaskRow(props: { task: Task; archived?: boolean }) {
@@ -108,7 +109,7 @@ export function TaskRow(props: { task: Task; archived?: boolean }) {
     const m = mods();
     const title = props.task.title ?? props.task.id;
     if (m.length === 0) return title;
-    return `${title} · ${m.length === 1 ? 'module' : 'modules'}: ${m.join(', ')}`;
+    return `${title} · ${m.length === 1 ? t('module') : t('modules')}: ${m.join(', ')}`;
   };
 
   const onPickView = (v: SummaryView, e: MouseEvent): void => {
@@ -176,7 +177,7 @@ export function TaskRow(props: { task: Task; archived?: boolean }) {
             {props.task.title}
           </span>
           <Show when={completedAt() || resolvedBy()}>
-            <span class="rt-arch-stamp" title={[resolvedBy() && `resolved by ${resolvedBy()}`, completedAt() && `completed ${completedAt()}`].filter(Boolean).join(' · ')}>
+            <span class="rt-arch-stamp" title={[resolvedBy() && t('resolved by {who}', { who: resolvedBy() }), completedAt() && t('completed {when}', { when: completedAt() })].filter(Boolean).join(' · ')}>
               {[resolvedBy(), completedAt()].filter(Boolean).join(' · ')}
             </span>
           </Show>
@@ -184,13 +185,13 @@ export function TaskRow(props: { task: Task; archived?: boolean }) {
           {/* RTR2 — DES/RES selector took the modules slot. Modules moved
            *  into the title's tooltip (zero pixel cost). RES is disabled
            *  until the task has a `## Resolution` body. */}
-          <span class="rt-task-views" role="group" aria-label="Summary view">
+          <span class="rt-task-views" role="group" aria-label={t('Summary view')}>
             <button
               type="button"
               class={`rt-task-view-btn${view() === 'des' ? ' is-active' : ''}`}
               onClick={(e) => onPickView('des', e)}
               disabled={!hasDes()}
-              title="Description"
+              title={t('Description')}
               aria-pressed={view() === 'des'}
             >
               DES
@@ -200,7 +201,7 @@ export function TaskRow(props: { task: Task; archived?: boolean }) {
               class={`rt-task-view-btn${view() === 'res' ? ' is-active' : ''}`}
               onClick={(e) => onPickView('res', e)}
               disabled={!hasRes()}
-              title={hasRes() ? 'Execution result' : 'No result yet'}
+              title={hasRes() ? t('Execution result') : t('No result yet')}
               aria-pressed={view() === 'res'}
             >
               RES

@@ -29,6 +29,7 @@ import ColumnDragGrip from '~/components/ColumnDragGrip';
 import { teamPicker } from '~/state/team-picker';
 import { uiStore, type Zone } from '~/state/ui';
 import { type ColumnId } from '~/state/layout';
+import { t } from '~/lib/i18n';
 
 // 2026-06-19: Tasks parked; Protocols moved in from the header zone.
 export type Tab = 'roadmap' | 'context' | 'diagrams' | 'protocols';
@@ -104,11 +105,11 @@ function RoadmapColumn(props: {
     <aside data-panel-id="roadmap" class="roadmap-col col">
       <div class="subtab-bar">
         <ColumnDragGrip panelId="roadmap" />
-        <SubTab id="roadmap"   label="Roadmap"   active={tab() === 'roadmap'}   onSelect={setTab} global />
+        <SubTab id="roadmap"   label={t('Roadmap')} active={tab() === 'roadmap'}   onSelect={setTab} global />
         <span class="subtab-divider" aria-hidden="true">›</span>
-        <SubTab id="context"   label="Context"   active={tab() === 'context'}   onSelect={setTab} />
-        <SubTab id="diagrams"  label="Diagrams"  active={tab() === 'diagrams'}  onSelect={setTab} />
-        <SubTab id="protocols" label="Workflows" active={tab() === 'protocols'} onSelect={setTab} />
+        <SubTab id="context"   label={t('Context')} active={tab() === 'context'}   onSelect={setTab} />
+        <SubTab id="diagrams"  label={t('Diagrams')} active={tab() === 'diagrams'}  onSelect={setTab} />
+        <SubTab id="protocols" label={t('Workflows')} active={tab() === 'protocols'} onSelect={setTab} />
         <div class="flex-1" />
       </div>
       <div class="roadmap-body flex-1 flex min-h-0">
@@ -127,17 +128,17 @@ function RoadmapColumn(props: {
                 type="button"
                 class="modules-rail-label"
                 onClick={() => setLayoutWidth('modules-rail', MODULES_EXPAND_PX)}
-                title="Expand modules"
-                aria-label="Expand modules rail"
+                title={t('Expand modules')}
+                aria-label={t('Expand modules rail')}
               >
-                Modules
+                {t('Modules')}
               </button>
             }
           >
             <ModulesTree selected={props.selectedModule} onSelect={props.onSelectModule} />
           </Show>
         </aside>
-        <Splitter resize="modules-rail" title="Drag to resize modules rail" />
+        <Splitter resize="modules-rail" title={t('Drag to resize modules rail')} />
         <div class="ws-content flex-1 flex flex-col min-h-0">
           <Switch>
             <Match when={tab() === 'roadmap'}>
@@ -172,13 +173,13 @@ function AgentsColumn(props: { selectedModule: string | null }) {
       <div class="col-header-row" style={{ 'justify-content': 'space-between', gap: '8px' }}>
         <div class="col-bar-lead">
           <ColumnDragGrip panelId="agents" />
-          <span class="col-bar-title" style={{ cursor: 'default' }}>Agents</span>
+          <span class="col-bar-title" style={{ cursor: 'default' }}>{t('Agents')}</span>
         </div>
         <button
           type="button"
           onClick={onNewAgent}
           class="chat-rail-new-btn"
-          title="New agent / conversation"
+          title={t('New agent / conversation')}
         >＋</button>
       </div>
       {/* ATM12 follow-up (2026-07-07 operator correction) — the
@@ -187,7 +188,7 @@ function AgentsColumn(props: { selectedModule: string | null }) {
           box, shown only for the selected fixed agent. */}
       <div class="chat-body flex-1 flex min-h-0">
         <ChatRail />
-        <Splitter resize="chat-rail" title="Drag to resize agent rail" />
+        <Splitter resize="chat-rail" title={t('Drag to resize agent rail')} />
         <div class="chat-main flex-1 flex flex-col min-h-0">
           <ChatPanel />
         </div>

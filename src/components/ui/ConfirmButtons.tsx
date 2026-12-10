@@ -14,6 +14,7 @@
  */
 
 import { Show, createSignal, onCleanup, type JSX } from 'solid-js';
+import { t } from '~/lib/i18n';
 
 const DISARM_MS = 6000;
 
@@ -57,7 +58,7 @@ export function ConfirmButtons(props: {
             'text-[11px] font-mono uppercase tracking-wider text-red-300 bg-red-500/10 border border-red-500/30 hover:bg-red-500/20 rounded px-2 py-0.5 transition-colors'
           }
         >
-          {props.confirmLabel ?? 'Yes'}
+          {props.confirmLabel ?? t('Yes')}
         </button>
         <button
           type="button"
@@ -67,7 +68,7 @@ export function ConfirmButtons(props: {
             'text-[11px] font-mono uppercase tracking-wider text-gray-400 hover:text-gray-100 border border-gray-700/50 rounded px-2 py-0.5 transition-colors'
           }
         >
-          {props.cancelLabel ?? 'No'}
+          {props.cancelLabel ?? t('No')}
         </button>
       </span>
     </Show>

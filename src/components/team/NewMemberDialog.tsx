@@ -23,6 +23,7 @@ import { teamStore } from '~/state/team';
 import { DEFAULT_PROVIDER } from '~/lib/models';
 import { ClientModelEffortPicker, engineBody, type EngineChoice } from '~/components/team/ClientModelEffortPicker';
 import { ContextSection } from '~/components/team/detail/ContextSection';
+import { t } from '~/lib/i18n';
 
 const INPUT_CLASS =
   'w-full bg-[#020617] border border-gray-700/40 rounded px-2.5 py-1.5 text-[13px] text-gray-100 placeholder-gray-600 focus:outline-none focus:border-emerald-500/55';
@@ -76,10 +77,10 @@ export default function NewMemberDialog(props: { onClose: () => void; onCreated?
         if (d.prompt) setPrompt(d.prompt);
         if (d.name && !name().trim()) setName(d.name);
       } else {
-        setError('Auto-draft unavailable — fill the init prompt manually.');
+        setError(t('Auto-draft unavailable — fill the init prompt manually.'));
       }
     } catch {
-      setError('Auto-draft unavailable — fill the init prompt manually.');
+      setError(t('Auto-draft unavailable — fill the init prompt manually.'));
     }
     setDrafting(false);
   };
@@ -103,7 +104,7 @@ export default function NewMemberDialog(props: { onClose: () => void; onCreated?
       props.onClose();
       return;
     }
-    fail(res.error || 'Create failed. Adjust and try again.');
+    fail(res.error || t('Create failed. Adjust and try again.'));
   };
 
   const onModalClose = (id: string | null) => {
@@ -117,14 +118,14 @@ export default function NewMemberDialog(props: { onClose: () => void; onCreated?
     <Modal
       isOpen={true}
       onClose={onModalClose}
-      title="New team member"
-      subtitle="Everything on one screen — describe, optionally draft with AI, Create."
+      title={t('New team member')}
+      subtitle={t('Everything on one screen — describe, optionally draft with AI, Create.')}
       zIndex={60}
       persistent
       bodyRef={(el) => { bodyEl = el; }}
       buttons={[
-        { id: 'cancel', label: 'Cancel' },
-        { id: 'create', label: saving() ? 'Creating…' : 'Create', primary: true },
+        { id: 'cancel', label: t('Cancel') },
+        { id: 'create', label: saving() ? t('Creating…') : t('Create'), primary: true },
       ]}
     >
       <Show when={error()}>
@@ -139,24 +140,24 @@ export default function NewMemberDialog(props: { onClose: () => void; onCreated?
             of describing what an agent does, and it was one more box
             between the operator and a working member. */}
         <div>
-          <label class={LABEL_CLASS}>Name</label>
+          <label class={LABEL_CLASS}>{t('Name')}</label>
           <input
             type="text"
             autofocus
             value={name()}
             onInput={(e) => setName(e.currentTarget.value)}
-            placeholder="e.g. SEO writer"
+            placeholder={t('e.g. SEO writer')}
             class={INPUT_CLASS}
           />
         </div>
 
         <div>
-          <label class={LABEL_CLASS}>What does this member do (plain language)</label>
+          <label class={LABEL_CLASS}>{t('What does this member do (plain language)')}</label>
           <textarea
             rows={4}
             value={mission()}
             onInput={(e) => setMission(e.currentTarget.value)}
-            placeholder="Its mission, the docs it should know, the credentials it can access, its limits."
+            placeholder={t('Its mission, the docs it should know, the credentials it can access, its limits.')}
             class="w-full bg-[#020617] border border-gray-700/40 rounded px-2.5 py-2 text-[13px] leading-relaxed text-gray-100 placeholder-gray-600 focus:outline-none focus:border-emerald-500/55 resize-y"
           />
         </div>
@@ -172,26 +173,26 @@ export default function NewMemberDialog(props: { onClose: () => void; onCreated?
 
         <div>
           <div class="flex items-center justify-between mb-1.5">
-            <label class="font-mono text-[10px] uppercase tracking-[0.14em] text-gray-500">Init prompt</label>
+            <label class="font-mono text-[10px] uppercase tracking-[0.14em] text-gray-500">{t('Init prompt')}</label>
             <button
               type="button"
               disabled={!mission().trim() || drafting()}
               onClick={() => void runDraft()}
               class="text-[11px] font-mono text-emerald-300/80 hover:text-emerald-200 disabled:opacity-40 disabled:cursor-not-allowed"
-              title="Fill from the mission text via the daemon normaliser"
-            >{drafting() ? 'Drafting…' : 'Draft with AI'}</button>
+              title={t('Fill from the mission text via the daemon normaliser')}
+            >{drafting() ? t('Drafting…') : t('Draft with AI')}</button>
           </div>
           <textarea
             rows={10}
             value={prompt()}
             onInput={(e) => setPrompt(e.currentTarget.value)}
-            placeholder="The member's initialisation text — saved verbatim as the member record's body. If left empty, the mission text above is used."
+            placeholder={t("The member's initialisation text — saved verbatim as the member record's body. If left empty, the mission text above is used.")}
             class="w-full bg-[#020617] border border-gray-700/40 rounded px-2.5 py-2 text-[12px] font-mono leading-relaxed text-gray-100 placeholder-gray-600 focus:outline-none focus:border-emerald-500/55 resize-y"
           />
         </div>
 
         <Show when={!canCreate() && !saving()}>
-          <p class="text-[11px] text-gray-500">A name plus a mission or an init prompt are required.</p>
+          <p class="text-[11px] text-gray-500">{t('A name plus a mission or an init prompt are required.')}</p>
         </Show>
       </div>
     </Modal>

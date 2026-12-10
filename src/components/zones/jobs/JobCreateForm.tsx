@@ -7,6 +7,7 @@
  */
 
 import { Show, createSignal, type JSX } from 'solid-js';
+import { t } from '~/lib/i18n';
 
 export default function JobCreateForm(props: {
   onCancel: () => void;
@@ -32,7 +33,7 @@ export default function JobCreateForm(props: {
     });
     setBusy(false);
     if (r.ok) props.onCancel();
-    else setError(r.message ?? 'The daemon refused the job.');
+    else setError(r.message ?? t('The daemon refused the job.'));
   }
 
   return (
@@ -40,15 +41,15 @@ export default function JobCreateForm(props: {
       onSubmit={(e) => void submit(e)}
       class="rounded-lg border border-gray-800/60 bg-gray-900/40 px-3 py-3 flex flex-col gap-2.5"
     >
-      <Field label="Name" hint="How it shows in this list">
+      <Field label={t('Name')} hint={t('How it shows in this list')}>
         <input
           value={name()}
           onInput={(e) => setName(e.currentTarget.value)}
-          placeholder="webapp dev server"
+          placeholder={t('webapp dev server')}
           class="w-full bg-gray-950 border border-gray-800 rounded-md px-2.5 py-1.5 text-[12px] text-gray-100 placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/40"
         />
       </Field>
-      <Field label="Command" hint="Run as a child of the daemon — it keeps running when you close this tab">
+      <Field label={t('Command')} hint={t('Run as a child of the daemon — it keeps running when you close this tab')}>
         <input
           value={command()}
           onInput={(e) => setCommand(e.currentTarget.value)}
@@ -56,7 +57,7 @@ export default function JobCreateForm(props: {
           class="w-full bg-gray-950 border border-gray-800 rounded-md px-2.5 py-1.5 text-[12px] font-mono text-gray-100 placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/40"
         />
       </Field>
-      <Field label="Working directory" hint="Optional — defaults to the project root">
+      <Field label={t('Working directory')} hint={t('Optional — defaults to the project root')}>
         <input
           value={cwd()}
           onInput={(e) => setCwd(e.currentTarget.value)}
@@ -75,14 +76,14 @@ export default function JobCreateForm(props: {
           disabled={!valid() || busy()}
           class="px-2.5 py-1 rounded-md text-[11px] font-medium bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25 transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
         >
-          {busy() ? 'Starting…' : 'Create & start'}
+          {busy() ? t('Starting…') : t('Create & start')}
         </button>
         <button
           type="button"
           onClick={props.onCancel}
           class="px-2.5 py-1 rounded-md text-[11px] text-gray-400 hover:text-gray-200 border border-transparent hover:border-gray-700 transition-colors"
         >
-          Cancel
+          {t('Cancel')}
         </button>
       </div>
     </form>

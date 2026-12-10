@@ -32,6 +32,7 @@ import { projectsStore } from '~/state/projects';
 import * as kp from '~/lib/known-projects';
 import { log } from '~/lib/log';
 import WizardStep from './WizardStep';
+import { t } from '~/lib/i18n';
 
 type RegisterState =
   | { kind: 'idle' } // no direct register attempted → fallback prompt+scan UI
@@ -136,7 +137,7 @@ export default function NewPromptScreen(props: { answers: AddProjectAnswers }) {
     const client = liveClient();
     const body = registerBody(props.answers);
     if (!client || !body) {
-      setReg({ kind: 'error', message: 'No live daemon to register against.' });
+      setReg({ kind: 'error', message: t('No live daemon to register against.') });
       return;
     }
     // AX10 (OB-F9) — capture the port from the client that is about to do
@@ -197,7 +198,7 @@ export default function NewPromptScreen(props: { answers: AddProjectAnswers }) {
   function cancelRegister(): void {
     registerCancelled = true;
     registerAbort?.abort();
-    setReg({ kind: 'error', message: 'Cancelled. The daemon may still finish in the background — rescan the rail to check.' });
+    setReg({ kind: 'error', message: t('Cancelled. The daemon may still finish in the background — rescan the rail to check.') });
   }
 
   // First cluster_id that wasn't in the baseline = the newly-launched daemon.
@@ -246,8 +247,8 @@ export default function NewPromptScreen(props: { answers: AddProjectAnswers }) {
   // and would never re-render when reg() changes.
   const DirectRegisterUI = () => (
       <WizardStep
-        title="Adding your project"
-        subtitle="Registering it with your running daemon — no terminal needed."
+        title={t('Adding your project')}
+        subtitle={t('Registering it with your running daemon — no terminal needed.')}
       >
         <Show when={reg().kind === 'registering'}>
           <div class="bg-emerald-500/[0.06] border border-emerald-500/30 rounded-lg p-4 flex items-center gap-3">
@@ -256,13 +257,13 @@ export default function NewPromptScreen(props: { answers: AddProjectAnswers }) {
               aria-hidden="true"
             />
             <span class="font-mono text-[12px] text-emerald-300 tracking-wider flex-1">
-              Scaffolding &amp; registering…
+              {t('Scaffolding & registering…')}
             </span>
             <button
               type="button"
               onClick={cancelRegister}
               class="px-2.5 py-1 rounded-md border border-gray-700 text-gray-400 hover:text-gray-100 hover:border-gray-500 font-mono text-[10.5px]"
-            >Cancel</button>
+            >{t('Cancel')}</button>
           </div>
         </Show>
 
@@ -274,13 +275,13 @@ export default function NewPromptScreen(props: { answers: AddProjectAnswers }) {
                 <div class="flex items-center gap-2.5">
                   <span class="text-emerald-300 text-[15px] leading-none">✓</span>
                   <span class="font-mono text-[12px] text-emerald-200 tracking-wider">
-                    “{s.name}” added — opening it now.
+                    {t('“{name}” added — opening it now.', { name: s.name })}
                   </span>
                 </div>
                 <p class="mt-2 text-[11.5px] text-emerald-100/70 leading-relaxed">
                   {s.scaffolded
-                    ? 'A fresh .meshkore/ was scaffolded in the folder.'
-                    : 'The folder already had a .meshkore/ — adopted it as-is.'}
+                    ? t('A fresh .meshkore/ was scaffolded in the folder.')
+                    : t('The folder already had a .meshkore/ — adopted it as-is.')}
                 </p>
               </div>
             );
@@ -295,7 +296,7 @@ export default function NewPromptScreen(props: { answers: AddProjectAnswers }) {
                 <div class="flex items-center gap-2.5">
                   <span class="text-red-300 text-[15px] leading-none">✕</span>
                   <span class="font-mono text-[12px] text-red-200 tracking-wider">
-                    Couldn't add the project
+                    {t("Couldn't add the project")}
                   </span>
                 </div>
                 <p class="mt-2 text-[11.5px] text-red-100/80 leading-relaxed break-words">{s.message}</p>
@@ -303,7 +304,7 @@ export default function NewPromptScreen(props: { answers: AddProjectAnswers }) {
                   type="button"
                   onClick={() => void doRegister()}
                   class="mt-3 px-3 py-1.5 rounded-md bg-red-500/20 hover:bg-red-500/30 text-red-100 border border-red-400/45 font-mono text-[11px]"
-                >Retry</button>
+                >{t('Retry')}</button>
               </div>
             );
           })()}
@@ -314,12 +315,12 @@ export default function NewPromptScreen(props: { answers: AddProjectAnswers }) {
   // ── FALLBACK: paste-a-prompt + scan for a launched daemon ────────────
   const FallbackUI = () => (
     <WizardStep
-      title="Paste this in your coding agent"
+      title={t('Paste this in your coding agent')}
       subtitle={
         <>
-          Open <strong class="text-gray-200">Claude Code</strong>,{' '}
-          <strong class="text-gray-200">Cursor</strong> or <strong class="text-gray-200">Windsurf</strong>{' '}
-          at the root of your projects folder, paste, hit enter. The prompt handles both cases — if the agent can't start the daemon, it prints the exact terminal command for you to run.
+          {t('Open')} <strong class="text-gray-200">Claude Code</strong>,{' '}
+          <strong class="text-gray-200">Cursor</strong> {t('or')} <strong class="text-gray-200">Windsurf</strong>{' '}
+          {t("at the root of your projects folder, paste, hit enter. The prompt handles both cases — if the agent can't start the daemon, it prints the exact terminal command for you to run.")}
         </>
       }
     >
@@ -328,7 +329,7 @@ export default function NewPromptScreen(props: { answers: AddProjectAnswers }) {
           type="button"
           onClick={() => void copy()}
           class="absolute top-2.5 right-2.5 px-2.5 py-1.5 rounded-md bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/45 font-mono text-[10.5px]"
-        >{copied() ? 'copied ✓' : 'copy'}</button>
+        >{copied() ? t('copied ✓') : t('copy')}</button>
         {prompt()}
       </div>
 
@@ -339,11 +340,11 @@ export default function NewPromptScreen(props: { answers: AddProjectAnswers }) {
             <div class="flex items-center gap-2.5">
               <span class="text-emerald-300 text-[15px] leading-none">✓</span>
               <span class="font-mono text-[12px] text-emerald-200 tracking-wider">
-                Found “{found()?.cluster_name ?? found()?.cluster_id}” on port {found()?.port} — opening it now.
+                {t('Found “{name}” on port {port} — opening it now.', { name: found()?.cluster_name ?? found()?.cluster_id ?? '', port: found()?.port ?? '' })}
               </span>
             </div>
             <p class="mt-2 text-[11.5px] text-emerald-100/70 leading-relaxed">
-              If it asks for a token, open the <strong>auto-unlock link</strong> your terminal printed — that adopts it cleanly.
+              {t('If it asks for a token, open the')} <strong>{t('auto-unlock link')}</strong> {t('your terminal printed — that adopts it cleanly.')}
             </p>
           </div>
         }
@@ -356,19 +357,19 @@ export default function NewPromptScreen(props: { answers: AddProjectAnswers }) {
               aria-hidden="true"
             />
             <span class="font-mono text-[12px] text-emerald-300 tracking-wider">
-              Listening for your daemon on ports 5570-5589…
+              {t('Listening for your daemon on ports {range}…', { range: '5570-5589' })}
             </span>
           </div>
           <p class="mt-2.5 text-[12px] text-slate-300 leading-relaxed">
-            The moment your daemon starts, this detects it automatically and opens the project — no refresh needed.
+            {t('The moment your daemon starts, this detects it automatically and opens the project — no refresh needed.')}
           </p>
           <p class="mt-2 text-[11.5px] text-gray-400 leading-relaxed">
-            <strong class="text-amber-400">⚠</strong> Most coding agents won't start a long-running downloaded script — that's expected. Watch the agent's output for a{' '}
+            <strong class="text-amber-400">⚠</strong> {t("Most coding agents won't start a long-running downloaded script — that's expected. Watch the agent's output for a")}{' '}
             <code class="font-mono text-emerald-300">cd … &amp;&amp; python3 .meshkore/scripts/daemon.py</code>{' '}
-            command and paste it in your terminal.
+            {t('command and paste it in your terminal.')}
           </p>
           <p class="mt-2 text-[11.5px] text-gray-400 leading-relaxed">
-            You can close this window — detection keeps running in the projects rail.
+            {t('You can close this window — detection keeps running in the projects rail.')}
           </p>
         </div>
       </Show>

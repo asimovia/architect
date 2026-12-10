@@ -1,5 +1,6 @@
 import { JSX, createSignal } from 'solid-js';
 import { log } from '~/lib/log';
+import { t } from '~/lib/i18n';
 export { AGENT_PROMPT } from './agent-prompt';
 
 export type AgentViewProps = {
@@ -25,8 +26,8 @@ export function AgentView(props: AgentViewProps): JSX.Element {
           type="button"
           class="text-[11px] text-gray-500 hover:text-emerald-300"
           onClick={props.onBack}
-        >← back</button>
-        <span class="text-[12px] text-gray-200 font-semibold">Paste into your AI agent</span>
+        >{t('← back')}</button>
+        <span class="text-[12px] text-gray-200 font-semibold">{t('Paste into your AI agent')}</span>
       </div>
       <textarea
         readonly
@@ -38,7 +39,7 @@ export function AgentView(props: AgentViewProps): JSX.Element {
           type="button"
           class="flex-1 px-3 py-2 rounded bg-gray-900 text-gray-300 border border-gray-800 text-sm hover:text-gray-100 transition"
           onClick={doCopy}
-        >{copied() ? 'copied ✓' : 'Copy prompt'}</button>
+        >{copied() ? t('copied ✓') : t('Copy prompt')}</button>
       </div>
     </>
   );

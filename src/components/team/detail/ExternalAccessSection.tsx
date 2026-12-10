@@ -22,6 +22,7 @@ import type { ProjectFields } from '~/lib/daemon-client';
 import { connectionSnippet } from '~/lib/team-snippet';
 import { useClipboard } from '~/lib/use-clipboard';
 import { ConfirmButtons } from '~/components/ui/ConfirmButtons';
+import { t } from '~/lib/i18n';
 
 const TOKEN_MASK = '••••••••••••••••••••••••';
 
@@ -57,7 +58,7 @@ export function ExternalAccessSection(props: {
 
   const copy = (what: 'token' | 'snippet', text: string): void => {
     void clip.copy(text, what).then((ok) => {
-      if (!ok) props.onError('Copy failed — your browser blocked clipboard access.');
+      if (!ok) props.onError(t('Copy failed — your browser blocked clipboard access.'));
     });
   };
 
@@ -76,13 +77,13 @@ export function ExternalAccessSection(props: {
   const regenerate = async (): Promise<void> => {
     const c = client();
     if (!c) {
-      props.onError('Not connected to the daemon — reconnect (reload the page) and try again.');
+      props.onError(t('Not connected to the daemon — reconnect (reload the page) and try again.'));
       return;
     }
     props.onSavingSection('token');
     const res = await teamStore.rotateToken(c, props.memberId);
     props.onSavingSection(null);
-    if (!res.ok) props.onError(`Token regeneration failed (HTTP ${res.status}).`);
+    if (!res.ok) props.onError(t('Token regeneration failed (HTTP {status}).', { status: res.status }));
   };
 
   return (
@@ -95,11 +96,11 @@ export function ExternalAccessSection(props: {
       >
         <h3 class="font-mono text-[10px] uppercase tracking-[0.14em] text-gray-500">
           <span class="inline-block w-3 text-gray-600" aria-hidden="true">{open() ? '▾' : '▸'}</span>
-          External access
+          {t('External access')}
         </h3>
         <Show when={isExternal()}>
           <span class="inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-wider text-sky-200 bg-sky-500/10 border border-sky-500/30 rounded px-1.5 py-0.5">
-            ↗ external
+            ↗ {t('external')}
           </span>
         </Show>
       </button>
@@ -107,15 +108,13 @@ export function ExternalAccessSection(props: {
       <Show when={open()}>
         <div class="space-y-3">
           <p class="text-[11px] text-gray-500 leading-snug">
-            External members can be queried by other software on this
-            machine (another project, a bare CLI session) via a per-member
-            token. Internal members are reachable from this cockpit only.
+            {t('External members can be queried by other software on this machine (another project, a bare CLI session) via a per-member token. Internal members are reachable from this cockpit only.')}
           </p>
 
           {/* Segmented Internal / External */}
-          <div class="flex gap-1" role="group" aria-label="Exposure">
+          <div class="flex gap-1" role="group" aria-label={t('Exposure')}>
             <ConfirmButtons
-              question="Cut off external callers?"
+              question={t('Cut off external callers?')}
               onConfirm={() => { void revoke(); }}
               trigger={(arm) => (
                 <button
@@ -128,7 +127,7 @@ export function ExternalAccessSection(props: {
                     'bg-emerald-500/12 border-emerald-500/60 text-white': !isExternal(),
                     'bg-[rgba(11,18,32,0.5)] border-gray-700/40 text-gray-300 hover:text-gray-100': isExternal(),
                   }}
-                >Internal</button>
+                >{t('Internal')}</button>
               )}
             />
             <button
@@ -141,23 +140,23 @@ export function ExternalAccessSection(props: {
                 'bg-sky-500/12 border-sky-500/60 text-white': isExternal(),
                 'bg-[rgba(11,18,32,0.5)] border-gray-700/40 text-gray-300 hover:text-gray-100': !isExternal(),
               }}
-            >External</button>
+            >{t('External')}</button>
             <Show when={props.savingSection === 'exposure'}>
-              <span class="self-center text-[11px] font-mono text-gray-500">Saving…</span>
+              <span class="self-center text-[11px] font-mono text-gray-500">{t('Saving…')}</span>
             </Show>
           </div>
 
           <Show when={isExternal()}>
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
-                <span class="font-mono text-[10px] uppercase tracking-wider text-gray-500">Bearer token</span>
-                <span class="text-[10px] text-gray-600">Never expires — rotate or revoke below.</span>
+                <span class="font-mono text-[10px] uppercase tracking-wider text-gray-500">{t('Bearer token')}</span>
+                <span class="text-[10px] text-gray-600">{t('Never expires — rotate or revoke below.')}</span>
               </div>
               <Show
                 when={token()}
                 fallback={
                   <p class="text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/30 rounded px-2.5 py-1.5">
-                    The token is only shown right after it is minted. Regenerate to get a new one (the current token stops working).
+                    {t('The token is only shown right after it is minted. Regenerate to get a new one (the current token stops working).')}
                   </p>
                 }
               >
@@ -169,20 +168,20 @@ export function ExternalAccessSection(props: {
                     type="button"
                     onClick={() => setRevealed((v) => !v)}
                     class="flex-shrink-0 text-[11px] font-mono text-gray-400 hover:text-gray-100 border border-gray-700/50 hover:border-gray-500/60 rounded px-2 py-1.5"
-                    title={revealed() ? 'Hide token' : 'Reveal token'}
-                  >{revealed() ? 'Hide' : 'Reveal'}</button>
+                    title={revealed() ? t('Hide token') : t('Reveal token')}
+                  >{revealed() ? t('Hide') : t('Reveal')}</button>
                   <button
                     type="button"
                     onClick={() => copy('token', token() ?? '')}
                     class="flex-shrink-0 text-[11px] font-mono text-emerald-300 hover:text-emerald-200 border border-emerald-500/30 hover:border-emerald-500/60 rounded px-2 py-1.5"
-                    title="Copy token to clipboard"
-                  >{clip.isCopied('token') ? 'Copied ✓' : 'Copy'}</button>
+                    title={t('Copy token to clipboard')}
+                  >{clip.isCopied('token') ? t('Copied ✓') : t('Copy')}</button>
                 </div>
               </Show>
               <div class="flex gap-1.5 pt-0.5">
                 <ConfirmButtons
-                  question="The old token stops working immediately."
-                  confirmLabel="Regenerate"
+                  question={t('The old token stops working immediately.')}
+                  confirmLabel={t('Regenerate')}
                   onConfirm={() => { void regenerate(); }}
                   trigger={(arm) => (
                     <button
@@ -190,13 +189,13 @@ export function ExternalAccessSection(props: {
                       onClick={arm}
                       disabled={props.savingSection === 'token'}
                       class="text-[11px] font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20 rounded px-2.5 py-1.5 disabled:opacity-50"
-                      title="Mint a new token — the old one stops working immediately"
-                    >{props.savingSection === 'token' ? 'Regenerating…' : 'Regenerate'}</button>
+                      title={t('Mint a new token — the old one stops working immediately')}
+                    >{props.savingSection === 'token' ? t('Regenerating…') : t('Regenerate')}</button>
                   )}
                 />
                 <ConfirmButtons
-                  question="Destroy the token and cut off external callers?"
-                  confirmLabel="Revoke"
+                  question={t('Destroy the token and cut off external callers?')}
+                  confirmLabel={t('Revoke')}
                   onConfirm={() => { void revoke(); }}
                   trigger={(arm) => (
                     <button
@@ -204,8 +203,8 @@ export function ExternalAccessSection(props: {
                       onClick={arm}
                       disabled={props.savingSection === 'exposure'}
                       class="text-[11px] font-mono text-red-300 bg-red-500/10 border border-red-500/30 hover:bg-red-500/20 rounded px-2.5 py-1.5 disabled:opacity-50"
-                      title="Make the member private and destroy its token"
-                    >Revoke access</button>
+                      title={t('Make the member private and destroy its token')}
+                    >{t('Revoke access')}</button>
                   )}
                 />
               </div>
@@ -215,20 +214,20 @@ export function ExternalAccessSection(props: {
             <Show when={token()}>
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between">
-                  <span class="font-mono text-[10px] uppercase tracking-wider text-gray-500">Connection snippet</span>
+                  <span class="font-mono text-[10px] uppercase tracking-wider text-gray-500">{t('Connection snippet')}</span>
                   <div class="flex gap-1.5">
                     <button
                       type="button"
                       onClick={() => setSnippetOpen((v) => !v)}
                       class="text-[11px] font-mono uppercase tracking-wider text-gray-400 hover:text-gray-100 border border-gray-700/50 hover:border-gray-500/60 rounded px-2 py-1"
                       aria-expanded={snippetOpen()}
-                    >{snippetOpen() ? 'Hide' : 'Show'}</button>
+                    >{snippetOpen() ? t('Hide') : t('Show')}</button>
                     <button
                       type="button"
                       onClick={() => copy('snippet', snippet(token() ?? ''))}
                       class="text-[11px] font-mono uppercase tracking-wider text-emerald-300 hover:text-emerald-200 border border-emerald-500/30 hover:border-emerald-500/60 rounded px-2 py-1"
-                      title="Copy the ready-to-paste snippet (includes the real token)"
-                    >{clip.isCopied('snippet') ? 'Copied ✓' : 'Copy'}</button>
+                      title={t('Copy the ready-to-paste snippet (includes the real token)')}
+                    >{clip.isCopied('snippet') ? t('Copied ✓') : t('Copy')}</button>
                   </div>
                 </div>
                 <Show when={snippetOpen()}>
@@ -236,9 +235,7 @@ export function ExternalAccessSection(props: {
                     {snippet(revealed() ? (token() ?? '') : '<token — use Copy>')}
                   </pre>
                   <p class="text-[10px] text-gray-600 leading-snug">
-                    Hand this to the consuming project. The copied version
-                    always contains the real token; the endpoint is this
-                    machine's shared daemon (loopback only).
+                    {t("Hand this to the consuming project. The copied version always contains the real token; the endpoint is this machine's shared daemon (loopback only).")}
                   </p>
                 </Show>
               </div>

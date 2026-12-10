@@ -26,6 +26,7 @@ import type { CredentialListEntry } from '~/lib/daemon-client';
 import { mcAlert, mcConfirm } from '~/lib/modal';
 import { log } from '~/lib/log';
 import { Block, Btn, BtnRow } from './atoms';
+import { t } from '~/lib/i18n';
 
 interface RevealedState {
   loading: boolean;
@@ -134,7 +135,7 @@ export function CredentialsBlock() {
     try {
       const res = await c.credentialWrite(name, editDraft());
       if (!res.ok) {
-        void mcAlert(`Save failed: ${res.status} ${res.body.slice(0, 200)}`, { title: 'Credentials' });
+        void mcAlert(t('Save failed: {status} {body}', { status: res.status, body: res.body.slice(0, 200) }), { title: t('Credentials') });
         return;
       }
       setEditing(null);
@@ -154,15 +155,15 @@ export function CredentialsBlock() {
 
   const onDelete = async (name: string): Promise<void> => {
     const ok = await mcConfirm(
-      `Delete the credential "${name}"? Agents that read it will lose access until you set it again.`,
-      { title: 'Delete credential', okLabel: 'Delete', danger: true },
+      t('Delete the credential "{name}"? Agents that read it will lose access until you set it again.', { name }),
+      { title: t('Delete credential'), okLabel: t('Delete'), danger: true },
     );
     if (!ok) return;
     const c = daemonStore.state.client;
     if (!c) return;
     const res = await c.credentialDelete(name);
     if (!res.ok) {
-      void mcAlert(`Delete failed: ${res.status} ${res.body.slice(0, 200)}`, { title: 'Credentials' });
+      void mcAlert(t('Delete failed: {status} {body}', { status: res.status, body: res.body.slice(0, 200) }), { title: t('Credentials') });
       return;
     }
     void refresh();
@@ -178,14 +179,14 @@ export function CredentialsBlock() {
     if (!c) return;
     const name = newName().trim();
     if (!name) {
-      void mcAlert('Name is required.', { title: 'Add credential' });
+      void mcAlert(t('Name is required.'), { title: t('Add credential') });
       return;
     }
     setSubmitting(true);
     try {
       const res = await c.credentialWrite(name, newValue());
       if (!res.ok) {
-        void mcAlert(`Add failed: ${res.status} ${res.body.slice(0, 200)}`, { title: 'Credentials' });
+        void mcAlert(t('Add failed: {status} {body}', { status: res.status, body: res.body.slice(0, 200) }), { title: t('Credentials') });
         return;
       }
       setAdding(false);
@@ -199,17 +200,17 @@ export function CredentialsBlock() {
 
   return (
     <Block
-      title="Credentials"
-      subtitle="Per-project secrets at .meshkore/credentials/. Agents read these files directly. Values stay on disk; the cockpit only fetches them when you click Reveal."
+      title={t('Credentials')}
+      subtitle={t('Per-project secrets at .meshkore/credentials/. Agents read these files directly. Values stay on disk; the cockpit only fetches them when you click Reveal.')}
     >
       <Show when={error()}>
         <p class="text-[11px] text-red-400 font-mono mb-2">{error()}</p>
       </Show>
       <Show when={loading() && list().length === 0}>
-        <p class="text-[12px] text-gray-600">Loading…</p>
+        <p class="text-[12px] text-gray-600">{t('Loading…')}</p>
       </Show>
       <Show when={!loading() && list().length === 0 && !error()}>
-        <p class="text-[12px] text-gray-600 italic">No credentials yet. Add one below.</p>
+        <p class="text-[12px] text-gray-600 italic">{t('No credentials yet. Add one below.')}</p>
       </Show>
       <Show when={list().length > 0}>
         <ul class="space-y-2">
@@ -220,7 +221,7 @@ export function CredentialsBlock() {
                   <span class="font-mono text-[12px] text-emerald-300 flex-shrink-0">{entry.name}</span>
                   <Show when={entry.protected}>
                     <span class="font-mono text-[9px] uppercase tracking-wider text-amber-300/80 bg-amber-500/10 border border-amber-500/30 rounded px-1.5 py-0.5">
-                      protected
+                      {t('protected')}
                     </span>
                   </Show>
                   <span class="text-[10px] text-gray-600 font-mono">
@@ -234,15 +235,15 @@ export function CredentialsBlock() {
                           onClick={() => { void onReveal(entry.name); }}
                           disabled={revealed()[entry.name]?.loading}
                         >
-                          {revealed()[entry.name]?.loading ? '…' : 'Reveal'}
+                          {revealed()[entry.name]?.loading ? '…' : t('Reveal')}
                         </Btn>
                       }
                     >
-                      <Btn onClick={() => onHide(entry.name)}>Hide</Btn>
+                      <Btn onClick={() => onHide(entry.name)}>{t('Hide')}</Btn>
                     </Show>
                     <Show when={!entry.protected}>
-                      <Btn onClick={() => { void onBeginEdit(entry.name); }} disabled={editing() !== null}>Edit</Btn>
-                      <Btn onClick={() => { void onDelete(entry.name); }} danger>Delete</Btn>
+                      <Btn onClick={() => { void onBeginEdit(entry.name); }} disabled={editing() !== null}>{t('Edit')}</Btn>
+                      <Btn onClick={() => { void onDelete(entry.name); }} danger>{t('Delete')}</Btn>
                     </Show>
                   </div>
                 </div>
@@ -263,9 +264,9 @@ export function CredentialsBlock() {
                     />
                     <div class="flex gap-2">
                       <Btn onClick={() => { void onSaveEdit(entry.name); }} disabled={submitting()}>
-                        {submitting() ? 'Saving…' : 'Save'}
+                        {submitting() ? t('Saving…') : t('Save')}
                       </Btn>
-                      <Btn onClick={onCancelEdit} disabled={submitting()}>Cancel</Btn>
+                      <Btn onClick={onCancelEdit} disabled={submitting()}>{t('Cancel')}</Btn>
                     </div>
                   </div>
                 </Show>
@@ -277,14 +278,14 @@ export function CredentialsBlock() {
 
       <BtnRow>
         <Show when={!adding()} fallback={null}>
-          <Btn onClick={() => setAdding(true)}>+ Add credential</Btn>
+          <Btn onClick={() => setAdding(true)}>{t('+ Add credential')}</Btn>
         </Show>
-        <Btn onClick={() => { void refresh(); }} disabled={loading()}>Refresh</Btn>
+        <Btn onClick={() => { void refresh(); }} disabled={loading()}>{t('Refresh')}</Btn>
       </BtnRow>
 
       <Show when={adding()}>
         <div class="mt-3 space-y-2 bg-gray-950/40 border border-emerald-500/30 rounded-md px-3 py-2.5">
-          <p class="text-[10px] font-mono uppercase tracking-wider text-emerald-300">New credential</p>
+          <p class="text-[10px] font-mono uppercase tracking-wider text-emerald-300">{t('New credential')}</p>
           <input
             type="text"
             value={newName()}
@@ -297,19 +298,19 @@ export function CredentialsBlock() {
             value={newValue()}
             onInput={(e) => setNewValue(e.currentTarget.value)}
             rows={3}
-            placeholder="Paste the secret value here. Agents will read it from .meshkore/credentials/<name> directly."
+            placeholder={t('Paste the secret value here. Agents will read it from .meshkore/credentials/<name> directly.')}
             disabled={submitting()}
             class="w-full bg-gray-950 border border-gray-800 rounded px-2 py-1.5 text-[12px] font-mono text-gray-100 placeholder-gray-600 focus:outline-none focus:border-emerald-500/70"
           />
           <div class="flex gap-2">
             <Btn onClick={() => { void onAdd(); }} disabled={submitting() || !newName().trim()}>
-              {submitting() ? 'Saving…' : 'Save'}
+              {submitting() ? t('Saving…') : t('Save')}
             </Btn>
             <Btn
               onClick={() => { setAdding(false); setNewName(''); setNewValue(''); }}
               disabled={submitting()}
             >
-              Cancel
+              {t('Cancel')}
             </Btn>
           </div>
         </div>

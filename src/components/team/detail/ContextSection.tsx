@@ -24,6 +24,7 @@ import { allDocs, projectStore } from '~/state/project';
 import { SectionSaveButton } from '~/components/ui/SectionSaveButton';
 import type { ProjectFields } from '~/lib/daemon-client';
 import { buildKnowledgeTree, countNodes } from '~/lib/knowledge-tree';
+import { t } from '~/lib/i18n';
 
 interface Branch {
   id: string;
@@ -66,7 +67,7 @@ export function ContextSection(props: {
     <section class="space-y-2">
       <div class="flex items-center justify-between">
         <h3 class="font-mono text-[10px] uppercase tracking-[0.14em] text-gray-500">
-          Context
+          {t('Context')}
         </h3>
         <SectionSaveButton
           saving={props.saving}
@@ -74,21 +75,19 @@ export function ContextSection(props: {
         />
       </div>
       <p class="text-[11px] text-gray-500 leading-snug">
-        Which branches of the project's knowledge this agent gets in full, on every
-        turn. Everything else stays visible to it as a one-line map it can fetch from.
-        Pick nothing and it gets the project default.
+        {t("Which branches of the project's knowledge this agent gets in full, on every turn. Everything else stays visible to it as a one-line map it can fetch from. Pick nothing and it gets the project default.")}
       </p>
 
       <Show
         when={projectStore.state.snapshot}
-        fallback={<p class="text-[11px] text-gray-600 italic">Loading the knowledge tree…</p>}
+        fallback={<p class="text-[11px] text-gray-600 italic">{t('Loading the knowledge tree…')}</p>}
       >
         <Show
           when={branches().length > 0}
           fallback={
             <p class="text-[11px] text-gray-600 italic">
-              This project has no knowledge tree yet (no doc carries a <code class="font-mono">node</code> id),
-              so there is nothing to slice.
+              {t('This project has no knowledge tree yet (no doc carries a')} <code class="font-mono">node</code>{' '}
+              {t('id), so there is nothing to slice.')}
             </p>
           }
         >
@@ -133,14 +132,14 @@ export function ContextSection(props: {
 
       <Show when={orphans().length > 0}>
         <p class="text-[11px] text-amber-300/80 leading-snug">
-          Not in this project's tree (any more):{' '}
+          {t("Not in this project's tree (any more):")}{' '}
           <For each={orphans()}>
             {(id) => (
               <button
                 type="button"
                 onClick={() => toggle(id)}
                 class="font-mono underline decoration-dotted hover:text-amber-200 mr-1.5"
-                title="Remove"
+                title={t('Remove')}
               >
                 {id} ✕
               </button>

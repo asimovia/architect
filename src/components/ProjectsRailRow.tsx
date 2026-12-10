@@ -37,6 +37,7 @@ import {
 import { log } from '~/lib/log';
 import * as kp from '~/lib/known-projects';
 import { openProjectDebugModal } from '~/components/modals/ProjectDebugModal';
+import { t } from '~/lib/i18n';
 
 /** AX6 — per-row liveness. `live` = the socket is open; `reconnecting`
  *  = inside the WS retry budget; `dead` = gave up, or never detected. */
@@ -74,9 +75,9 @@ export type RailRowData = {
 export { switchProject, stopAllAgents } from '~/lib/project-switch';
 
 const DOT_TITLE: Record<RailRowDot, string> = {
-  live: 'Connected — live updates flowing',
-  reconnecting: 'Reconnecting…',
-  dead: 'Not connected — no live updates',
+  live: t('Connected — live updates flowing'),
+  reconnecting: t('Reconnecting…'),
+  dead: t('Not connected — no live updates'),
 };
 
 /**
@@ -101,7 +102,7 @@ function RowDot(props: { state: RailRowDot; unread: boolean }) {
         </Show>
       }
     >
-      <span class="proj-row-dot proj-row-dot--unread" title="An agent finished something you have not opened" aria-label="unread finished work" />
+      <span class="proj-row-dot proj-row-dot--unread" title={t('An agent finished something you have not opened')} aria-label={t('unread finished work')} />
     </Show>
   );
 }
@@ -258,7 +259,7 @@ export default function ProjectsRailRow(props: ProjectsRailRowProps) {
               <button
                 type="button"
                 class="proj-row-action is-stop"
-                title={`Stop all running agents (${runningCount()} in flight)`}
+                title={t('Stop all running agents ({n} in flight)', { n: runningCount() })}
                 onClick={(e) => {
                   e.stopPropagation();
                   railUiStore.beginConfirmStop(r().key);
@@ -272,7 +273,7 @@ export default function ProjectsRailRow(props: ProjectsRailRowProps) {
             <button
               type="button"
               class="proj-row-action is-edit"
-              title="Rename"
+              title={t('Rename')}
               onClick={(e) => {
                 e.stopPropagation();
                 railUiStore.beginEdit(r().key, r().display);
@@ -290,7 +291,7 @@ export default function ProjectsRailRow(props: ProjectsRailRowProps) {
             <button
               type="button"
               class="proj-row-action is-edit"
-              title="Inspect cockpit state for this project"
+              title={t('Inspect cockpit state for this project')}
               onClick={(e) => {
                 e.stopPropagation();
                 openProjectDebugModal({
@@ -310,7 +311,7 @@ export default function ProjectsRailRow(props: ProjectsRailRowProps) {
             <button
               type="button"
               class="proj-row-action is-delete"
-              title="Forget project"
+              title={t('Forget project')}
               onClick={(e) => {
                 e.stopPropagation();
                 railUiStore.beginConfirmDelete(r().key);
@@ -324,34 +325,34 @@ export default function ProjectsRailRow(props: ProjectsRailRowProps) {
 
           <Show when={mode() === 'editing'}>
             <button type="button" class="proj-row-action is-cancel has-label"
-              onClick={(e) => { e.stopPropagation(); commit(false); }}>cancel</button>
+              onClick={(e) => { e.stopPropagation(); commit(false); }}>{t('cancel')}</button>
             <button type="button" class="proj-row-action is-save has-label"
-              onClick={(e) => { e.stopPropagation(); commit(true); }}>save</button>
+              onClick={(e) => { e.stopPropagation(); commit(true); }}>{t('save')}</button>
           </Show>
 
           <Show when={mode() === 'confirm-delete'}>
             <div class="proj-row-ask" onClick={(e) => e.stopPropagation()}>
-              <div class="proj-row-ask__q">Delete from the Architect?</div>
-              <div class="proj-row-ask__note">Files on disk are not touched.</div>
+              <div class="proj-row-ask__q">{t('Delete from the Architect?')}</div>
+              <div class="proj-row-ask__note">{t('Files on disk are not touched.')}</div>
               <div class="proj-row-ask__btns">
                 <button type="button" class="proj-row-action is-cancel has-label"
-                  onClick={(e) => { e.stopPropagation(); clearForgetError(r().key); railUiStore.clear(); }}>no</button>
+                  onClick={(e) => { e.stopPropagation(); clearForgetError(r().key); railUiStore.clear(); }}>{t('no')}</button>
                 <button
                   type="button"
                   class="proj-row-action is-danger has-label"
-                  title="Unregisters it from the daemon and clears this cockpit's copy. Your files stay where they are."
+                  title={t("Unregisters it from the daemon and clears this cockpit's copy. Your files stay where they are.")}
                   onClick={(e) => { e.stopPropagation(); void confirmDelete(); }}
-                >{forgetting() ? '…' : 'yes'}</button>
+                >{forgetting() ? '…' : t('yes')}</button>
               </div>
             </div>
           </Show>
 
           <Show when={mode() === 'confirm-stop-all'}>
-            <span class="proj-row-prompt">stop {runningCount()} agent{runningCount() === 1 ? '' : 's'}?</span>
+            <span class="proj-row-prompt">{runningCount() === 1 ? t('stop 1 agent?') : t('stop {n} agents?', { n: runningCount() })}</span>
             <button type="button" class="proj-row-action is-cancel has-label"
-              onClick={(e) => { e.stopPropagation(); railUiStore.clear(); }}>no</button>
+              onClick={(e) => { e.stopPropagation(); railUiStore.clear(); }}>{t('no')}</button>
             <button type="button" class="proj-row-action is-danger has-label"
-              onClick={(e) => { e.stopPropagation(); void confirmStopAll(); }}>stop all</button>
+              onClick={(e) => { e.stopPropagation(); void confirmStopAll(); }}>{t('stop all')}</button>
           </Show>
         </div>
       </Show>
@@ -363,7 +364,7 @@ export default function ProjectsRailRow(props: ProjectsRailRowProps) {
       <Show when={forgetErrorFor(r().key)}>
         {(msg) => (
           <div class="px-3 pb-2 text-[10.5px] leading-snug text-red-300 break-words">
-            Couldn't forget this project: {msg()}
+            {t("Couldn't forget this project: {msg}", { msg: msg() })}
           </div>
         )}
       </Show>

@@ -1,5 +1,6 @@
 import { JSX, createSignal } from 'solid-js';
 import { log } from '~/lib/log';
+import { t } from '~/lib/i18n';
 
 export type ManualViewProps = {
   shellCmd: string;
@@ -24,8 +25,8 @@ export function ManualView(props: ManualViewProps): JSX.Element {
           type="button"
           class="text-[11px] text-gray-500 hover:text-emerald-300"
           onClick={props.onBack}
-        >← back</button>
-        <span class="text-[12px] text-gray-200 font-semibold">Paste in a terminal</span>
+        >{t('← back')}</button>
+        <span class="text-[12px] text-gray-200 font-semibold">{t('Paste in a terminal')}</span>
       </div>
       <pre class="bg-gray-950 border border-gray-800 rounded p-3 text-[11px] font-mono text-emerald-200 whitespace-pre-wrap leading-relaxed mb-3">{props.shellCmd}</pre>
       <div class="flex gap-2">
@@ -33,7 +34,7 @@ export function ManualView(props: ManualViewProps): JSX.Element {
           type="button"
           class="flex-1 px-3 py-2 rounded bg-gray-900 text-gray-300 border border-gray-800 text-sm hover:text-gray-100 transition"
           onClick={doCopy}
-        >{copied() ? 'copied ✓' : 'Copy command'}</button>
+        >{copied() ? t('copied ✓') : t('Copy command')}</button>
       </div>
     </>
   );

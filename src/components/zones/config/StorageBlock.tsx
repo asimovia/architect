@@ -16,6 +16,7 @@ import { createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-j
 import { daemonStore } from '~/state/daemon';
 import type { StorageBucket, StorageUsageResponse } from '~/lib/daemon-client';
 import { Block } from './atoms';
+import { t } from '~/lib/i18n';
 
 type BucketRow = StorageBucket;
 type StorageReport = StorageUsageResponse;
@@ -37,7 +38,7 @@ export function StorageBlock() {
   const fetchOnce = async (): Promise<void> => {
     const c = daemonStore.state.client;
     if (!c) {
-      setError('No daemon connection');
+      setError(t('No daemon connection'));
       return;
     }
     try {
@@ -71,15 +72,15 @@ export function StorageBlock() {
 
   return (
     <Block
-      title="Storage — .meshkore/"
-      subtitle="Disk usage per bucket. The daemon caches results for 5 s; the cockpit polls every 10 s."
+      title={t('Storage — .meshkore/')}
+      subtitle={t('Disk usage per bucket. The daemon caches results for 5 s; the cockpit polls every 10 s.')}
     >
       <Show when={error()}>
         <div class="text-red-300 text-xs font-mono mb-2">⚠ {error()}</div>
       </Show>
       <Show
         when={report()}
-        fallback={<div class="text-gray-500 text-xs font-mono">loading…</div>}
+        fallback={<div class="text-gray-500 text-xs font-mono">{t('loading…')}</div>}
       >
         <ul class="space-y-1.5">
           <For each={buckets()}>
@@ -92,7 +93,7 @@ export function StorageBlock() {
                     <Show when={b.retention_days !== undefined}>
                       <span
                         class="text-[9px] text-amber-300/80 font-mono whitespace-nowrap"
-                        title={`Retention: ${b.retention_days} days`}
+                        title={t('Retention: {n} days', { n: b.retention_days ?? 0 })}
                       >
                         · {b.retention_days}d
                       </span>
@@ -121,10 +122,10 @@ export function StorageBlock() {
         </ul>
         <div class="flex justify-between items-center mt-3 pt-3 border-t border-gray-800/70">
           <span class="text-gray-500 font-mono text-[10px]">
-            {report()!.total_files} files · cached {report()!.cache_ttl_secs}s
+            {t('{files} files · cached {secs}s', { files: report()!.total_files, secs: report()!.cache_ttl_secs })}
           </span>
           <span class="text-gray-100 font-mono text-sm">
-            total {formatBytes(total())}
+            {t('total {size}', { size: formatBytes(total()) })}
           </span>
         </div>
       </Show>

@@ -1,4 +1,5 @@
 import { ProjectBlock, ClusterBlock, TokenBlock, MembersBlock, CredentialsBlock, StorageBlock } from './config/blocks';
+import { t } from '~/lib/i18n';
 
 /**
  * ConfigPanel — the per-PROJECT Config zone (the tab beside Diary).
@@ -20,8 +21,8 @@ export default function ConfigPanel() {
     <section class="min-w-0 flex-1 min-h-0 overflow-y-auto px-4 py-4">
       <div class="max-w-3xl">
         <div class="flex items-baseline justify-between gap-3 mb-4">
-          <h2 class="text-sm font-mono uppercase tracking-wider text-gray-500">Project settings</h2>
-          <span class="text-[11px] text-gray-600">Daemon · providers · remote → ⚙ top-right</span>
+          <h2 class="text-sm font-mono uppercase tracking-wider text-gray-500">{t('Project settings')}</h2>
+          <span class="text-[11px] text-gray-600">{t('Daemon · providers · remote → ⚙ top-right')}</span>
         </div>
         <ProjectBlock />
         <ClusterBlock />

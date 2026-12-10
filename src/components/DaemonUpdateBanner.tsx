@@ -30,6 +30,7 @@ import {
   type UpdatePhase,
 } from '~/lib/daemon-update';
 import { log } from '~/lib/log';
+import { t } from '~/lib/i18n';
 
 function liveConvNames(): string[] {
   const out: string[] = [];
@@ -131,9 +132,9 @@ export default function DaemonUpdateBanner(): JSX.Element {
   const text = (): string => {
     switch (phase()) {
       case 'pending': return pendingLine(liveConvNames());
-      case 'failed': return `Daemon update failed (${errorMsg() ?? 'unknown'}) — retrying every minute`;
-      case 'disabled': return 'Daemon update available — auto-update is off in cluster.yaml';
-      default: return 'Updating the daemon…';
+      case 'failed': return t('Daemon update failed ({error}) — retrying every minute', { error: errorMsg() ?? t('unknown') });
+      case 'disabled': return t('Daemon update available — auto-update is off in cluster.yaml');
+      default: return t('Updating the daemon…');
     }
   };
 
@@ -155,21 +156,21 @@ export default function DaemonUpdateBanner(): JSX.Element {
         onClick={() => setShowManual((v) => !v)}
         class="font-mono text-[10px] uppercase tracking-wider text-amber-300 hover:text-amber-100 flex-shrink-0"
       >
-        {showManual() ? 'hide' : 'manual'}
+        {showManual() ? t('hide') : t('manual')}
       </button>
       </Show>
       <Show when={showManual() && (phase() === 'failed' || phase() === 'disabled')}>
         <div class="w-full flex items-center gap-2 text-[11px] text-gray-300">
-          <span class="text-gray-400">In the folder that holds the machine's shared daemon:</span>
+          <span class="text-gray-400">{t("In the folder that holds the machine's shared daemon:")}</span>
           <code class="font-mono text-amber-200 select-all">{SHARED_DAEMON_RESTART_CMD}</code>
           <button
             type="button"
             onClick={() => { void copy(); }}
             class="font-mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded border border-gray-700 text-gray-400 hover:text-gray-200"
           >
-            copy
+            {t('copy')}
           </button>
-          <span class="text-gray-500">(restarting boots through the self-update — see workflow W4)</span>
+          <span class="text-gray-500">{t('(restarting boots through the self-update — see workflow W4)')}</span>
         </div>
       </Show>
     </div>

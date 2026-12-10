@@ -7,6 +7,7 @@ import CronList from './crons/CronList';
 import CronLogViewer from './crons/CronLogViewer';
 import CronJobHeader from './crons/CronJobHeader';
 import CronsHeader from './crons/CronsHeader';
+import { t } from '~/lib/i18n';
 
 export default function CronsPanel() {
   const [data, setData] = createSignal<CronListResponse | null>(null);
@@ -60,9 +61,9 @@ export default function CronsPanel() {
       log.warn('cron trigger failed', id, r.status, r.body);
       await mcAlert(
         r.status === 404
-          ? 'Trigger refused — the daemon reports the job is unknown or already running.'
-          : `Trigger failed (${r.status}). ${r.body.slice(0, 200)}`,
-        { title: 'Could not trigger', okLabel: 'OK' },
+          ? t('Trigger refused — the daemon reports the job is unknown or already running.')
+          : t('Trigger failed ({status}). {detail}', { status: r.status, detail: r.body.slice(0, 200) }),
+        { title: t('Could not trigger'), okLabel: t('OK') },
       );
       return;
     }
@@ -75,7 +76,7 @@ export default function CronsPanel() {
     const r = await c.cronCancel(id);
     if (!r.ok) {
       log.warn('cron cancel failed', id, r.status, r.body);
-      await mcAlert(`Cancel failed (${r.status}).`, { title: 'Could not cancel', okLabel: 'OK' });
+      await mcAlert(t('Cancel failed ({status}).', { status: r.status }), { title: t('Could not cancel'), okLabel: t('OK') });
       return;
     }
     void refresh();
@@ -97,7 +98,7 @@ export default function CronsPanel() {
 
       <Show when={!loading()} fallback={
         <div class="flex-1 flex items-center justify-center text-xs text-gray-500">
-          Loading <span class="font-mono ml-1">/cron/list</span>…
+          {t('Loading')} <span class="font-mono ml-1">/cron/list</span>…
         </div>
       }>
         <Show when={data()} fallback={null}>
@@ -116,7 +117,7 @@ export default function CronsPanel() {
               <div class="min-h-0 flex flex-col gap-3">
                 <Show when={selectedJob()} fallback={
                   <div class="flex-1 flex items-center justify-center text-xs text-gray-500 border border-dashed border-gray-800/60 rounded-lg">
-                    Select a job to see its event tail.
+                    {t('Select a job to see its event tail.')}
                   </div>
                 }>
                   {(j) => (

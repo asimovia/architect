@@ -15,6 +15,7 @@ import { isArchitectWorking, unanchoredLiveConvs } from '~/state/live-selectors'
 import { stopArchitect } from '~/lib/architect-dispatch';
 import { clearQueue } from '~/lib/queue';
 import { ConfirmButtons } from '~/components/ui/ConfirmButtons';
+import { t } from '~/lib/i18n';
 
 export function QueueBar(props: {
   queued: InitiativeRow[];
@@ -27,12 +28,12 @@ export function QueueBar(props: {
     <div class="rt-queuebar">
       <div
         class="rt-qbar-progress"
-        title={`${props.progress.done}/${props.progress.total} tasks completed`}
+        title={t('{done}/{total} tasks completed', { done: props.progress.done, total: props.progress.total })}
       >
         <span class="rt-qbar-fill" style={{ width: `${props.progress.pct}%` }} />
       </div>
       <span class="rt-qbar-stat">
-        {props.progress.done}/{props.progress.total} tasks · {props.queued.length} queued
+        {t('{done}/{total} tasks · {queued} queued', { done: props.progress.done, total: props.progress.total, queued: props.queued.length })}
       </span>
       {/* LAL9 — a live conv without an anchor keeps its PREVIOUS
           initiative_id, so the red WORKING highlight may point at the
@@ -40,18 +41,18 @@ export function QueueBar(props: {
       <Show when={unanchoredLiveConvs().length > 0}>
         <span
           class="rt-qbar-unanchored"
-          title="The agent skipped its anchor marker this turn — the WORKING highlight may show the previous initiative, not what is actually running"
+          title={t('The agent skipped its anchor marker this turn — the WORKING highlight may show the previous initiative, not what is actually running')}
         >
           ⚠ <For each={unanchoredLiveConvs()}>{(c) => <span>{c} </span>}</For>
-          sin anchor — el resaltado puede ser la iniciativa anterior
+          {t('no anchor — the highlight may be the previous initiative')}
         </span>
       </Show>
       <div class="ml-auto flex items-center gap-2 flex-shrink-0">
         <Show
           when={!isArchitectWorking()}
           fallback={
-            <span class="rt-qbtn rt-qbtn-running" title="The queue is running — the Architect is working">
-              <span class="rt-qbar-spinner" aria-hidden="true" /> Running…
+            <span class="rt-qbtn rt-qbtn-running" title={t('The queue is running — the Architect is working')}>
+              <span class="rt-qbar-spinner" aria-hidden="true" /> {t('Running…')}
             </span>
           }
         >
@@ -60,9 +61,9 @@ export function QueueBar(props: {
             onClick={() => props.onRun()}
             disabled={empty()}
             class="rt-qbtn rt-qbtn-run"
-            title="Run the queued stories, in order"
+            title={t('Run the queued stories, in order')}
           >
-            ▶ Run queue
+            ▶ {t('Run queue')}
           </button>
         </Show>
         <Show when={isArchitectWorking()}>
@@ -70,13 +71,13 @@ export function QueueBar(props: {
             type="button"
             onClick={() => { void stopArchitect(); }}
             class="rt-qbtn rt-qbtn-stop"
-            title="Stop the current run"
+            title={t('Stop the current run')}
           >
-            ⏹ Stop
+            ⏹ {t('Stop')}
           </button>
         </Show>
         <ConfirmButtons
-          question="Clear the queue?"
+          question={t('Clear the queue?')}
           onConfirm={clearQueue}
           questionClass="rt-qbar-stat"
           confirmClass="rt-qbtn rt-qbtn-stop"
@@ -87,9 +88,9 @@ export function QueueBar(props: {
               onClick={arm}
               disabled={empty()}
               class="rt-qbtn rt-qbtn-clear"
-              title="Clear the queue (asks for confirmation; doesn't affect what's already running)"
+              title={t("Clear the queue (asks for confirmation; doesn't affect what's already running)")}
             >
-              Reset
+              {t('Reset')}
             </button>
           )}
         />

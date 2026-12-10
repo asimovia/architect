@@ -42,6 +42,7 @@ import {
   selectProvider,
   withLiveModel,
 } from '~/lib/engine-chain';
+import { t } from '~/lib/i18n';
 
 const CHIP = 'flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-mono focus:outline-none';
 const SELECT_CLIENT = `${CHIP} bg-sky-500/10 border border-sky-500/30 text-sky-200 hover:border-sky-400/60 max-w-[110px]`;
@@ -107,29 +108,29 @@ export default function ModelEffortPickers(props: {
   return (
     <div class="flex items-center gap-1 flex-shrink-0">
       <Combo
-        ariaLabel="Code client"
+        ariaLabel={t('Code client')}
         class={SELECT_CLIENT}
         value={engineId(props.client, props.provider)}
         options={engineOpts()}
         onChange={pickEngine}
-        title="Code client — applies from the next message (a new client starts a fresh session with the full briefing)"
+        title={t('Code client — applies from the next message (a new client starts a fresh session with the full briefing)')}
       />
       <Combo
-        ariaLabel="Model"
+        ariaLabel={t('Model')}
         class={SELECT_MODEL}
         value={props.model}
         options={modelOptions()}
         onChange={pickModel}
-        title="Model — applies from the next message"
-        placeholder={modelOptions().length ? '—' : 'loading…'}
+        title={t('Model — applies from the next message')}
+        placeholder={modelOptions().length ? '—' : t('loading…')}
       />
       <Combo
-        ariaLabel="Effort"
+        ariaLabel={t('Effort')}
         class={SELECT_EFFORT}
         value={props.effort}
         options={effortOpts()}
         onChange={(id) => chatStore.setConvEffort(props.conv, id)}
-        title={`Effort (reasoning depth): ${effortOpts().find((o) => o.id === props.effort)?.label ?? props.effort} — applies from the next message`}
+        title={t('Effort (reasoning depth): {level} — applies from the next message', { level: effortOpts().find((o) => o.id === props.effort)?.label ?? props.effort })}
       />
     </div>
   );

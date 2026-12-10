@@ -13,6 +13,7 @@
 import { Show } from 'solid-js';
 import { openAddProjectWizard } from '~/components/modals/AddProjectWizard';
 import { discoverProjects, scanning, setScanning } from './discovery';
+import { t } from '~/lib/i18n';
 
 export function RailFooter(_props: { short: boolean }) {
   // V84 — Rescan is now one-shot. The earlier "click toggles a
@@ -42,12 +43,12 @@ export function RailFooter(_props: { short: boolean }) {
         type="button"
         onClick={openAddProjectWizard}
         class="projects-rail-foot-btn is-primary"
-        title="Add another project to this architect"
+        title={t('Add another project to this architect')}
       >
         <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none" width="13" height="13">
           <path d="M12 5v14M5 12h14" />
         </svg>
-        <span class="projects-rail-foot-label">add project</span>
+        <span class="projects-rail-foot-label">{t('add project')}</span>
       </button>
 
       <button
@@ -56,7 +57,7 @@ export function RailFooter(_props: { short: boolean }) {
         class="projects-rail-foot-btn"
         data-state={scanning() ? 'scanning' : 'idle'}
         disabled={scanning()}
-        title="Rescan for daemons on ports 5570-5589 (one sweep)"
+        title={t('Rescan for daemons on ports 5570-5589 (one sweep)')}
       >
         <svg class="rescan-icon-default" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" width="13" height="13">
           <path d="M4 4v6h6M20 20v-6h-6M5 13a8 8 0 1014.5-3.5" />
@@ -64,8 +65,8 @@ export function RailFooter(_props: { short: boolean }) {
         <svg class="rescan-icon-scanning" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none" width="13" height="13">
           <path d="M21 12a9 9 0 11-6.219-8.56" />
         </svg>
-        <span class="projects-rail-foot-label rescan-label-default">rescan</span>
-        <span class="projects-rail-foot-label rescan-label-scanning">scanning…</span>
+        <span class="projects-rail-foot-label rescan-label-default">{t('rescan')}</span>
+        <span class="projects-rail-foot-label rescan-label-scanning">{t('scanning…')}</span>
       </button>
     </div>
   );

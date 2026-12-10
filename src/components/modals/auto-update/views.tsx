@@ -2,13 +2,14 @@ import { JSX, Show, createSignal, onCleanup } from 'solid-js';
 import { daemonStore } from '~/state/daemon';
 import { activeProject } from '~/state/projects';
 import { MIN_DAEMON_VERSION } from '~/lib/version';
+import { t } from '~/lib/i18n';
 
 const STEPS = [
-  'Asking the daemon to update itself',
-  'Downloading + validating the new daemon',
-  'Starting the replacement on a fresh port',
-  'Reconnecting the cockpit',
-  'Stopping the old daemon',
+  t('Asking the daemon to update itself'),
+  t('Downloading + validating the new daemon'),
+  t('Starting the replacement on a fresh port'),
+  t('Reconnecting the cockpit'),
+  t('Stopping the old daemon'),
 ];
 
 const PRI = 'px-3 py-2 rounded bg-emerald-500 text-gray-950 text-sm font-semibold hover:bg-emerald-400 transition';
@@ -16,8 +17,8 @@ export const SEC = 'px-3 py-2 rounded bg-gray-900 text-gray-300 border border-gr
 export const MUT = 'px-3 py-2 rounded bg-gray-900 text-gray-400 border border-gray-800 text-sm hover:text-gray-200 transition';
 export const GHO = 'px-3 py-2 rounded text-gray-500 text-sm hover:text-gray-300 transition';
 
-export const cluster = (): string => { const p = activeProject(); return p?.cluster_name ?? p?.base ?? 'this project'; };
-export const running = (): string => daemonStore.state.version?.raw ?? daemonStore.state.health?.version ?? 'unknown';
+export const cluster = (): string => { const p = activeProject(); return p?.cluster_name ?? p?.base ?? t('this project'); };
+export const running = (): string => daemonStore.state.version?.raw ?? daemonStore.state.health?.version ?? t('unknown');
 
 const ICON_PATHS: Record<string, JSX.Element> = {
   spin: <path d="M21 12a9 9 0 11-6.219-8.56" />,
@@ -47,8 +48,8 @@ export function StepView(props: { idx: number; sub?: string; onCancel: () => voi
   return (
     <>
       <Head tone="green" icon="spin"
-        title={<>Updating <span class="text-emerald-300">{cluster()}</span></>}
-        sub={<>running <span class="text-amber-300">{running()}</span> → needs <span class="text-emerald-300">{MIN_DAEMON_VERSION}</span></>} />
+        title={<>{t('Updating')} <span class="text-emerald-300">{cluster()}</span></>}
+        sub={<>{t('running')} <span class="text-amber-300">{running()}</span> → {t('needs')} <span class="text-emerald-300">{MIN_DAEMON_VERSION}</span></>} />
       <ol class="mb-3 space-y-1.5">
         {STEPS.map((label, i) => {
           const done = i < props.idx, active = i === props.idx;
@@ -64,8 +65,8 @@ export function StepView(props: { idx: number; sub?: string; onCancel: () => voi
         })}
       </ol>
       <Show when={props.sub}><p class="text-[11px] text-gray-500 font-mono mb-3 pl-[22px]">{props.sub}</p></Show>
-      <button type="button" class={MUT} onClick={props.onCancel}>Cancel — I'll do it manually</button>
-      <p class="text-[10px] text-gray-600 mt-3">Auto-update runs per <code class="font-mono">cluster.yaml.daemon.auto_update</code>. Set false to require explicit confirmation in the future.</p>
+      <button type="button" class={MUT} onClick={props.onCancel}>{t("Cancel — I'll do it manually")}</button>
+      <p class="text-[10px] text-gray-600 mt-3">{t('Auto-update runs per')} <code class="font-mono">cluster.yaml.daemon.auto_update</code>{t('. Set false to require explicit confirmation in the future.')}</p>
     </>
   );
 }
@@ -74,13 +75,13 @@ export function ResumeView(props: { onResume: () => void; onFallback: () => void
   return (
     <>
       <Head tone="amber" icon="warn"
-        title={<>Auto-update cancelled</>}
-        sub={<>{cluster()} stays on {running()} (read-only)</>} />
-      <p class="text-[12px] text-gray-300 mb-3 leading-relaxed">You can resume it any time, or fall back to the manual / agent paths.</p>
+        title={<>{t('Auto-update cancelled')}</>}
+        sub={<>{t('{project} stays on {version} (read-only)', { project: cluster(), version: running() })}</>} />
+      <p class="text-[12px] text-gray-300 mb-3 leading-relaxed">{t('You can resume it any time, or fall back to the manual / agent paths.')}</p>
       <div class="flex flex-col gap-2">
-        <button type="button" class={PRI} onClick={props.onResume}>Resume auto-update</button>
-        <button type="button" class={SEC} onClick={props.onFallback}>Use manual / agent options instead</button>
-        <button type="button" class={GHO} onClick={props.onDismiss}>Dismiss — leave it locked</button>
+        <button type="button" class={PRI} onClick={props.onResume}>{t('Resume auto-update')}</button>
+        <button type="button" class={SEC} onClick={props.onFallback}>{t('Use manual / agent options instead')}</button>
+        <button type="button" class={GHO} onClick={props.onDismiss}>{t('Dismiss — leave it locked')}</button>
       </div>
     </>
   );
@@ -102,22 +103,22 @@ export function BusyView(props: { convs: string[]; onCancelTurns: () => void; on
       props.onRetry();
     }, 1000);
   };
-  const line = props.convs.length ? 'Active conv(s): ' + props.convs.join(', ') : 'A chat turn is in progress.';
+  const line = props.convs.length ? t('Active conv(s): {list}', { list: props.convs.join(', ') }) : t('A chat turn is in progress.');
   return (
     <>
-      <Head tone="amber" icon="clock" title={<>Daemon is busy</>} sub={<>{line}</>} />
+      <Head tone="amber" icon="clock" title={<>{t('Daemon is busy')}</>} sub={<>{line}</>} />
       <p class="text-[12px] text-gray-300 mb-4 leading-relaxed">
-        The auto-update refuses to swap a daemon mid-conversation — it would orphan the running <code class="font-mono">claude -p</code> process. Pick how you want to handle it:
+        {t('The auto-update refuses to swap a daemon mid-conversation — it would orphan the running')} <code class="font-mono">claude -p</code> {t('process. Pick how you want to handle it:')}
       </p>
       <div class="flex flex-col gap-2">
-        <button type="button" class={PRI} onClick={props.onCancelTurns}>Cancel the running turn(s) + retry update</button>
+        <button type="button" class={PRI} onClick={props.onCancelTurns}>{t('Cancel the running turn(s) + retry update')}</button>
         <button type="button" disabled={waitSecs() !== null} class={`${SEC} disabled:opacity-60`} onClick={startWait}>
-          {waitSecs() !== null ? `Retrying in ${waitSecs()}s…` : 'Wait — retry in 30s'}
+          {waitSecs() !== null ? t('Retrying in {n}s…', { n: waitSecs() ?? 0 }) : t('Wait — retry in 30s')}
         </button>
-        <button type="button" class={MUT} onClick={props.onFallback}>Update manually instead</button>
-        <button type="button" class={GHO} onClick={props.onDismiss}>Dismiss — leave it locked</button>
+        <button type="button" class={MUT} onClick={props.onFallback}>{t('Update manually instead')}</button>
+        <button type="button" class={GHO} onClick={props.onDismiss}>{t('Dismiss — leave it locked')}</button>
       </div>
-      <p class="text-[10px] text-gray-600 mt-3">Cancelling the turn aborts the agent's current reply; you can re-ask later.</p>
+      <p class="text-[10px] text-gray-600 mt-3">{t("Cancelling the turn aborts the agent's current reply; you can re-ask later.")}</p>
     </>
   );
 }
@@ -126,9 +127,9 @@ export function DoneView(props: { newPort: number }): JSX.Element {
   return (
     <>
       <Head tone="green" icon="check"
-        title={<>{cluster()} is up to date</>}
-        sub={<>now running on port <span class="text-emerald-300">{props.newPort}</span></>} />
-      <p class="text-[12px] text-gray-300 leading-relaxed">Switching the cockpit over… you'll be back to work in a second.</p>
+        title={<>{t('{project} is up to date', { project: cluster() })}</>}
+        sub={<>{t('now running on port')} <span class="text-emerald-300">{props.newPort}</span></>} />
+      <p class="text-[12px] text-gray-300 leading-relaxed">{t("Switching the cockpit over… you'll be back to work in a second.")}</p>
     </>
   );
 }
@@ -153,18 +154,18 @@ export function ErrorView(props: {
   return (
     <>
       <Head tone="amber" icon="warn"
-        title={<>Auto-update couldn't finish</>}
-        sub={<>{cluster()} stays on {running()} until the next attempt</>} />
+        title={<>{t("Auto-update couldn't finish")}</>}
+        sub={<>{t('{project} stays on {version} until the next attempt', { project: cluster(), version: running() })}</>} />
       <p class="text-[12.5px] text-gray-300 mb-3 leading-relaxed">{props.reason}</p>
       <Show when={props.newPort}>
         <pre class="text-[11px] font-mono text-emerald-300/90 bg-gray-950 border border-gray-800 rounded p-2 mb-3 whitespace-pre-wrap break-all">cd &lt;repo&gt; && python3 .meshkore/scripts/daemon.py --port {props.newPort}</pre>
       </Show>
       <div class="flex flex-col gap-2">
-        <button type="button" class={PRI} onClick={props.onRetry}>Retry the auto-update</button>
-        <button type="button" class={SEC} onClick={props.onFallback}>Use manual / agent options instead</button>
-        <button type="button" class={GHO} onClick={props.onDismiss}>Dismiss — leave it locked</button>
+        <button type="button" class={PRI} onClick={props.onRetry}>{t('Retry the auto-update')}</button>
+        <button type="button" class={SEC} onClick={props.onFallback}>{t('Use manual / agent options instead')}</button>
+        <button type="button" class={GHO} onClick={props.onDismiss}>{t('Dismiss — leave it locked')}</button>
       </div>
-      <p class="text-[10px] text-gray-600 mt-3">Retrying re-runs <code class="font-mono">/self-update</code> from scratch; safe to repeat.</p>
+      <p class="text-[10px] text-gray-600 mt-3">{t('Retrying re-runs')} <code class="font-mono">/self-update</code> {t('from scratch; safe to repeat.')}</p>
     </>
   );
 }

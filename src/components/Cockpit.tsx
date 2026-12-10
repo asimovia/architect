@@ -35,6 +35,7 @@ import { createCockpitGate } from '~/state/boot-gate';
 import { nav } from '~/state/nav';
 import { uiStore, type Zone } from '~/state/ui';
 import { layoutStore } from '~/state/layout';
+import { t } from '~/lib/i18n';
 
 const HASH_ZONES: readonly Zone[] = ['architect', 'agents', 'crons', 'jobs', 'links', 'protocols', 'diary', 'config'];
 
@@ -65,7 +66,7 @@ export default function Cockpit(props: {
   renderConnectionGate?: () => JSX.Element;
 }) {
   const tab = nav.cockpitTab;
-  const setTab = (t: Tab) => nav.setCockpitTab(t);
+  const setTab = (next: Tab) => nav.setCockpitTab(next);
   const zone = () => uiStore.state.activeZone;
 
   // ST-13 — the boot policy (the two grace windows, the failure escapes,
@@ -214,7 +215,7 @@ function RevalidatingChip(props: { show: boolean }) {
         aria-live="polite"
       >
         <span class="w-1.5 h-1.5 rounded-full bg-current animate-pulse-soft" aria-hidden="true" />
-        refreshing…
+        {t('refreshing…')}
       </div>
     </Show>
   );

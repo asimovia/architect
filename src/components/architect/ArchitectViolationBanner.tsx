@@ -17,6 +17,7 @@ import { createSignal, Show } from 'solid-js';
 import { chatStore } from '~/state/chat';
 import { daemonStore } from '~/state/daemon';
 import { log } from '~/lib/log';
+import { t } from '~/lib/i18n';
 
 export default function ArchitectViolationBanner(props: { conv: string }) {
   const [busy, setBusy] = createSignal(false);
@@ -25,7 +26,7 @@ export default function ArchitectViolationBanner(props: { conv: string }) {
   const onReset = async (): Promise<void> => {
     const client = daemonStore.state.client;
     if (!client) {
-      setError('No daemon client');
+      setError(t('No daemon client'));
       return;
     }
     setBusy(true);
@@ -55,20 +56,18 @@ export default function ArchitectViolationBanner(props: { conv: string }) {
       <span aria-hidden="true" class="text-red-300 text-base">⚠</span>
       <div class="flex-1 min-w-0">
         <p class="text-[12px] text-red-200 leading-snug">
-          <strong class="font-semibold">Architect protocol violation.</strong>{' '}
-          The agent halted mid-pass with a question — it should have used
-          stub-and-flag or consulted A001. The message below is informational;
-          you don't need to answer.
+          <strong class="font-semibold">{t('Architect protocol violation.')}</strong>{' '}
+          {t("The agent halted mid-pass with a question — it should have used stub-and-flag or consulted A001. The message below is informational; you don't need to answer.")}
         </p>
       </div>
       <button
         type="button"
         onClick={() => { void onReset(); }}
         disabled={busy()}
-        title="Cancel + archive this architect conv so Run All can spawn a fresh one."
+        title={t('Cancel + archive this architect conv so Run All can spawn a fresh one.')}
         class="px-2.5 py-1 rounded-md text-[10px] font-mono uppercase tracking-wider bg-red-500/20 hover:bg-red-500/35 text-red-200 border border-red-500/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
       >
-        {busy() ? 'Resetting…' : 'Reset architect'}
+        {busy() ? t('Resetting…') : t('Reset architect')}
       </button>
       <Show when={error()}>
         <span class="text-[10px] text-red-300 font-mono">{error()}</span>

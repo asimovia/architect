@@ -11,6 +11,7 @@ import { Show, createSignal } from 'solid-js';
 import { mcAlert, mcConfirm } from '~/lib/modal';
 import { isJobLive } from '~/state/jobs';
 import type { Job } from '~/lib/daemon-client';
+import { t } from '~/lib/i18n';
 
 /** Seconds → "3d 4h" / "12m" / "48s". Prefers the daemon's own
  *  `uptime_sec`; falls back to `started_at` when it is absent. */
@@ -36,6 +37,20 @@ const DOT: Record<string, string> = {
   failed: 'bg-red-400',
 };
 
+/** Display label for the daemon's job status (the value stays English). */
+function statusLabel(status: string): string {
+  if (status === 'running') return t('running');
+  if (status === 'stopped') return t('stopped');
+  if (status === 'failed') return t('failed');
+  return status;
+}
+
+const COULD_NOT: Record<'stop' | 'restart' | 'delete', () => string> = {
+  stop: () => t('Could not stop'),
+  restart: () => t('Could not restart'),
+  delete: () => t('Could not delete'),
+};
+
 type Action = (id: string) => Promise<{ ok: boolean; message?: string }>;
 
 export default function JobRow(props: {
@@ -56,21 +71,21 @@ export default function JobRow(props: {
     setBusy(kind);
     const r = await call();
     setBusy(null);
-    if (!r.ok) await mcAlert(r.message ?? 'The daemon refused.', { title: `Could not ${kind}`, okLabel: 'OK' });
+    if (!r.ok) await mcAlert(r.message ?? t('The daemon refused.'), { title: COULD_NOT[kind](), okLabel: t('OK') });
   }
 
   async function onStop() {
     const yes = await mcConfirm(
-      `Stop "${props.job.name}"? The daemon kills the process tree; the job definition stays so you can restart it.`,
-      { title: 'Stop job', okLabel: 'Stop', danger: true },
+      t('Stop "{name}"? The daemon kills the process tree; the job definition stays so you can restart it.', { name: props.job.name }),
+      { title: t('Stop job'), okLabel: t('Stop'), danger: true },
     );
     if (yes) await run('stop', () => props.onStop(props.job.id));
   }
 
   async function onDelete() {
     const yes = await mcConfirm(
-      `Delete "${props.job.name}"? This stops the process AND removes the job. It cannot be undone from here.`,
-      { title: 'Delete job', okLabel: 'Delete', danger: true },
+      t('Delete "{name}"? This stops the process AND removes the job. It cannot be undone from here.', { name: props.job.name }),
+      { title: t('Delete job'), okLabel: t('Delete'), danger: true },
     );
     if (yes) await run('delete', () => props.onDelete(props.job.id));
   }
@@ -80,13 +95,13 @@ export default function JobRow(props: {
       <div class="flex items-center gap-2 min-w-0">
         <span
           class={`inline-block w-2 h-2 rounded-full shrink-0 ${DOT[props.job.status] ?? 'bg-gray-600'}`}
-          title={props.job.status}
+          title={statusLabel(props.job.status)}
         />
         <span class="text-sm text-gray-100 font-medium truncate">{props.job.name}</span>
         <span class="text-[10px] text-gray-500 font-mono shrink-0">{props.job.id}</span>
         <div class="flex-1" />
         <span class="text-[10px] font-mono uppercase tracking-wider shrink-0 text-gray-500">
-          {props.job.status}
+          {statusLabel(props.job.status)}
         </span>
       </div>
 
@@ -102,16 +117,16 @@ export default function JobRow(props: {
           <span class="text-sky-300/80">:{props.job.port}</span>
         </Show>
         <Show when={live() && uptime()}>
-          <span>up {uptime()}</span>
+          <span>{t('up {time}', { time: uptime() ?? '' })}</span>
         </Show>
         <Show when={!live() && typeof props.job.exit_code === 'number'}>
-          <span class={props.job.exit_code === 0 ? '' : 'text-red-400'}>exit {props.job.exit_code}</span>
+          <span class={props.job.exit_code === 0 ? '' : 'text-red-400'}>{t('exit {code}', { code: props.job.exit_code ?? '' })}</span>
         </Show>
         <Show when={props.job.cwd && props.job.cwd !== '.'}>
           <span class="truncate max-w-[280px] text-gray-600" title={props.job.cwd}>{props.job.cwd}</span>
         </Show>
         <Show when={props.job.pid && live()}>
-          <span class="text-gray-600">pid {props.job.pid}</span>
+          <span class="text-gray-600">{t('pid {pid}', { pid: props.job.pid ?? '' })}</span>
         </Show>
       </div>
 
@@ -128,7 +143,7 @@ export default function JobRow(props: {
           disabled={!live() || busy() !== null}
           class="px-2 py-1 rounded-md text-[10px] font-medium bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500/25 transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
         >
-          {busy() === 'stop' ? 'Stopping…' : 'Stop'}
+          {busy() === 'stop' ? t('Stopping…') : t('Stop')}
         </button>
         <button
           type="button"
@@ -140,7 +155,7 @@ export default function JobRow(props: {
           disabled={busy() !== null}
           class="px-2 py-1 rounded-md text-[10px] font-medium bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25 transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
         >
-          {busy() === 'restart' ? (live() ? 'Restarting…' : 'Starting…') : live() ? 'Restart' : 'Start'}
+          {busy() === 'restart' ? (live() ? t('Restarting…') : t('Starting…')) : live() ? t('Restart') : t('Start')}
         </button>
         <button
           type="button"
@@ -148,7 +163,7 @@ export default function JobRow(props: {
           disabled={busy() !== null}
           class="px-2 py-1 rounded-md text-[10px] font-medium bg-red-500/15 border border-red-500/30 text-red-300 hover:bg-red-500/25 transition-colors disabled:opacity-35 disabled:cursor-not-allowed"
         >
-          {busy() === 'delete' ? 'Deleting…' : 'Delete'}
+          {busy() === 'delete' ? t('Deleting…') : t('Delete')}
         </button>
       </div>
     </li>

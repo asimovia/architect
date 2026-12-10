@@ -26,6 +26,7 @@ import { rows } from '~/components/projects-rail/rows';
 import { openAddProjectWizard } from '~/components/modals/AddProjectWizard';
 import { discoverProjects, scanning, setScanning } from '~/components/projects-rail/discovery';
 import { lastForgotten } from '~/lib/project-switch';
+import { t } from '~/lib/i18n';
 
 export default function RailEmptyPanel() {
   const count = createMemo(() => rows().length);
@@ -46,8 +47,8 @@ export default function RailEmptyPanel() {
         <Show when={lastForgotten()}>
           {(n) => (
             <div class="rail-empty-panel__notice" role="status">
-              <strong>{n().name}</strong> was removed from the Architect.{' '}
-              <span>Its files are still on your disk.</span>
+              <strong>{n().name}</strong> {t('was removed from the Architect.')}{' '}
+              <span>{t('Its files are still on your disk.')}</span>
             </div>
           )}
         </Show>
@@ -55,26 +56,24 @@ export default function RailEmptyPanel() {
           when={count() === 0}
           fallback={
             <>
-              <h2 class="rail-empty-panel__title">Select a project or add a new one</h2>
+              <h2 class="rail-empty-panel__title">{t('Select a project or add a new one')}</h2>
               <p class="rail-empty-panel__hint">
-                Pick one from the left column to load its cockpit.
+                {t('Pick one from the left column to load its cockpit.')}
               </p>
               <div class="rail-empty-panel__actions">
                 <button type="button" class="rail-empty-panel__btn is-primary" onClick={openAddProjectWizard}>
                   <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none" width="14" height="14">
                     <path d="M12 5v14M5 12h14" />
                   </svg>
-                  <span>Add a project</span>
+                  <span>{t('Add a project')}</span>
                 </button>
               </div>
             </>
           }
         >
-          <h2 class="rail-empty-panel__title">No projects yet</h2>
+          <h2 class="rail-empty-panel__title">{t('No projects yet')}</h2>
           <p class="rail-empty-panel__hint">
-            Add a project so the architect can talk to its daemon, or
-            scan localhost ports <code>5570–5589</code> if a daemon is
-            already running.
+            {t('Add a project so the architect can talk to its daemon, or scan localhost ports')} <code>5570–5589</code> {t('if a daemon is already running.')}
           </p>
           <div class="rail-empty-panel__actions">
             <button
@@ -85,7 +84,7 @@ export default function RailEmptyPanel() {
               <svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none" width="14" height="14">
                 <path d="M12 5v14M5 12h14" />
               </svg>
-              <span>Add a project</span>
+              <span>{t('Add a project')}</span>
             </button>
             <button
               type="button"
@@ -105,7 +104,7 @@ export default function RailEmptyPanel() {
                   <path d="M4 4v6h6M20 20v-6h-6M5 13a8 8 0 1014.5-3.5" />
                 </svg>
               </Show>
-              <span>{scanning() ? 'scanning…' : 'Scan ports'}</span>
+              <span>{scanning() ? t('scanning…') : t('Scan ports')}</span>
             </button>
           </div>
         </Show>

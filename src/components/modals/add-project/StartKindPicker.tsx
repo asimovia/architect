@@ -5,6 +5,7 @@
  */
 import { Show } from 'solid-js';
 import WizardStep, { ChoiceButton } from './WizardStep';
+import { t } from '~/lib/i18n';
 
 export default function StartKindPicker(props: {
   stoppedCount: number;
@@ -13,24 +14,24 @@ export default function StartKindPicker(props: {
   onNew: () => void;
 }) {
   return (
-    <WizardStep title="What do you want to do?">
+    <WizardStep title={t('What do you want to do?')}>
       <Show when={props.stoppedCount > 0}>
         <ChoiceButton
-          title="Connect a project I had before"
-          sub={`${props.stoppedCount} on record · daemon offline`}
+          title={t('Connect a project I had before')}
+          sub={t('{n} on record · daemon offline', { n: props.stoppedCount })}
           onClick={props.onRevive}
         />
       </Show>
       <ChoiceButton
-        title="Add an existing folder"
+        title={t('Add an existing folder')}
         sub={
-          <>I already have a folder with code on disk — no <code class="font-mono text-emerald-300">.meshkore/</code> yet</>
+          <>{t('I already have a folder with code on disk — no')} <code class="font-mono text-emerald-300">.meshkore/</code> {t('yet')}</>
         }
         onClick={props.onExisting}
       />
       <ChoiceButton
-        title="Start a brand-new project"
-        sub="Empty — we create the folder + scaffold everything"
+        title={t('Start a brand-new project')}
+        sub={t('Empty — we create the folder + scaffold everything')}
         onClick={props.onNew}
       />
     </WizardStep>

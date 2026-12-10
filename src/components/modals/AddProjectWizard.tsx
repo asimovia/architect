@@ -5,6 +5,7 @@ import { daemonStore } from '~/state/daemon';
 import { liveClusters, livePorts } from '~/components/projects-rail/discovery';
 import StepSwitch, { type Step } from './add-project/StepSwitch';
 import { basename, type AddProjectAnswers } from './add-project/genPrompt';
+import { t } from '~/lib/i18n';
 
 const STEP_LABEL: Record<Step, number | null> = {
   START: 1, REVIVE: 2, NAME: 2, PATH: 3, DEVICES: 4, DATA: 5, PROMPT: 6,
@@ -92,14 +93,14 @@ function AddProjectWizard(props: { onClose: () => void }) {
   const buttons = (): ModalButton[] => {
     const s = step();
     // MOD1 — the wizard closes only on purpose: Cancel on every step.
-    const cancel: ModalButton = { id: 'cancel', label: 'Cancel' };
-    if (s === 'NAME') return [cancel, { id: 'continue', label: 'Continue →', primary: true }];
+    const cancel: ModalButton = { id: 'cancel', label: t('Cancel') };
+    if (s === 'NAME') return [cancel, { id: 'continue', label: t('Continue →'), primary: true }];
     if (s === 'PATH') return [
       cancel,
-      { id: 'skip', label: 'Skip — let the agent ask' },
-      { id: 'continue', label: 'Continue →', primary: true },
+      { id: 'skip', label: t('Skip — let the agent ask') },
+      { id: 'continue', label: t('Continue →'), primary: true },
     ];
-    if (s === 'PROMPT') return [{ id: 'close', label: daemonLive() ? 'Close' : 'Close — keep scanning' }];
+    if (s === 'PROMPT') return [{ id: 'close', label: daemonLive() ? t('Close') : t('Close — keep scanning') }];
     return [cancel];
   };
 
@@ -111,18 +112,18 @@ function AddProjectWizard(props: { onClose: () => void }) {
 
   const stepTag = () => {
     const n = STEP_LABEL[step()];
-    return n ? `step ${n}` : '';
+    return n ? t('step {n}', { n }) : '';
   };
 
   return (
-    <Modal isOpen={true} onClose={onModalClose} title="Add a project" zIndex={55} buttons={buttons()} closeOnlyExplicitly>
+    <Modal isOpen={true} onClose={onModalClose} title={t('Add a project')} zIndex={55} buttons={buttons()} closeOnlyExplicitly>
       <div class="min-h-[280px] flex flex-col">
         <Show when={history().length > 0}>
           <button
             type="button"
             onClick={back}
             class="self-start mb-3 px-2.5 py-1 rounded-md text-[11px] text-gray-400 border border-gray-700/40 hover:border-gray-500/60 hover:text-gray-200 transition"
-          >← Back</button>
+          >{t('← Back')}</button>
         </Show>
         <Show when={history().length === 0 && stepTag()}>
           <div class="mb-3 font-mono text-[10px] uppercase tracking-[0.10em] text-gray-500">{stepTag()}</div>

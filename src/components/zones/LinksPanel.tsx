@@ -18,6 +18,8 @@ import { uiStore, type LinksTab } from '~/state/ui';
 import { useRecord } from '~/lib/use-record';
 import { parseYaml, type YamlValue } from '~/lib/yaml-lite';
 import { CopyButton } from '~/components/ui/CopyButton';
+import { t } from '~/lib/i18n';
+import { rich } from './rich';
 
 const LINKS_RECORD = 'public/links.yaml';
 
@@ -95,7 +97,11 @@ export default function LinksPanel() {
   const loading = () => row() !== null && file.loading() && !file.record();
   const tab = () => uiStore.state.linksTab;
   const count = () => (tab() === 'internal' ? modules().length : bookmarks().length);
-  const unit = () => (tab() === 'internal' ? 'module' : 'bookmark');
+  const countLabel = (): string => {
+    const n = count();
+    if (tab() === 'internal') return n === 1 ? t('1 module') : t('{n} modules', { n });
+    return n === 1 ? t('1 bookmark') : t('{n} bookmarks', { n });
+  };
 
   return (
     <div class="flex-1 min-h-0 flex flex-col">
@@ -107,20 +113,20 @@ export default function LinksPanel() {
           </svg>
         </div>
         <div>
-          <h1 class="text-base font-semibold text-gray-100">Links</h1>
+          <h1 class="text-base font-semibold text-gray-100">{t('Links')}</h1>
           <p class="text-xs text-gray-500">
-            {tab() === 'internal' ? 'Deployment registry' : 'Curated project reading'} ·{' '}
+            {tab() === 'internal' ? t('Deployment registry') : t('Curated project reading')} ·{' '}
             <code class="font-mono text-sky-300/80">{LINKS_RECORD}</code>
           </p>
         </div>
         <div class="ml-auto flex items-center gap-2">
-          <div class="flex items-center gap-1 mr-1" role="tablist" aria-label="Links tabs">
-            <TabButton id="internal" label="Internal" active={tab()} />
-            <TabButton id="bookmarks" label="Bookmarks" active={tab()} />
+          <div class="flex items-center gap-1 mr-1" role="tablist" aria-label={t('Links tabs')}>
+            <TabButton id="internal" label={t('Internal')} active={tab()} />
+            <TabButton id="bookmarks" label={t('Bookmarks')} active={tab()} />
           </div>
           <Show when={count() > 0}>
             <span class="text-[10px] font-mono uppercase tracking-wider text-gray-500">
-              {count()} {unit()}{count() === 1 ? '' : 's'}
+              {countLabel()}
             </span>
           </Show>
           <button
@@ -128,7 +134,7 @@ export default function LinksPanel() {
             onClick={() => uiStore.setActiveZone('architect')}
             class="px-2.5 py-1 rounded-md bg-gray-800/60 hover:bg-gray-700/60 text-gray-300 text-[11px] font-mono uppercase tracking-wider transition-colors"
           >
-            ← back
+            {t('← back')}
           </button>
         </div>
       </header>
@@ -139,7 +145,7 @@ export default function LinksPanel() {
             <ErrorNotice error={parsed().error!} />
           </Show>
           <Show when={loading()}>
-            <p class="text-sm text-gray-500">Loading links…</p>
+            <p class="text-sm text-gray-500">{t('Loading links…')}</p>
           </Show>
 
           <Show when={tab() === 'internal'}>
@@ -227,12 +233,13 @@ function BookmarkCard(props: { bookmark: LinkBookmark }) {
 function BookmarksEmptyNotice() {
   return (
     <div class="rounded-lg border border-gray-800/70 bg-gray-900/40 px-5 py-6 text-sm text-gray-400">
-      <p class="mb-2">No bookmarks yet.</p>
+      <p class="mb-2">{t('No bookmarks yet.')}</p>
       <p class="text-[12px] text-gray-500 mb-3">
-        Bookmarks are the project's curated reading — docs, dashboards, the standard — as opposed to
-        the operational URLs on the <strong class="text-gray-400">Internal</strong> tab. They live in
-        the same <code class="font-mono text-sky-300/80">{LINKS_RECORD}</code> record, under a
-        top-level <code class="font-mono text-sky-300/80">bookmarks:</code> block:
+        {rich(t("Bookmarks are the project's curated reading — docs, dashboards, the standard — as opposed to the operational URLs on the {tab} tab. They live in the same {record} record, under a top-level {block} block:"), {
+          tab: <strong class="text-gray-400">{t('Internal')}</strong>,
+          record: <code class="font-mono text-sky-300/80">{LINKS_RECORD}</code>,
+          block: <code class="font-mono text-sky-300/80">bookmarks:</code>,
+        })}
       </p>
       <pre class="text-[11px] font-mono text-gray-300 bg-gray-950/70 border border-gray-800/70 rounded-md px-3 py-2 whitespace-pre-wrap">{`bookmarks:
   - title: The MeshKore standard
@@ -295,7 +302,7 @@ function ModuleCard(props: { mod: LinksModule }) {
       </Show>
 
       <Show when={!prodHref() && !localHref() && !localCmd()}>
-        <p class="text-[11px] text-gray-600 italic">No links yet.</p>
+        <p class="text-[11px] text-gray-600 italic">{t('No links yet.')}</p>
       </Show>
     </li>
   );
@@ -309,7 +316,7 @@ function CommandBlock(props: { cmd: string }) {
       </code>
       <CopyButton
         text={() => props.cmd}
-        copiedLabel="copied"
+        copiedLabel={t('copied')}
         class="text-[9px] font-mono uppercase tracking-wider text-gray-500 hover:text-emerald-300 flex-shrink-0"
       />
     </div>
@@ -319,7 +326,7 @@ function CommandBlock(props: { cmd: string }) {
 function ErrorNotice(props: { error: string }) {
   return (
     <div class="rounded-lg border border-red-500/30 bg-red-500/10 px-5 py-4 text-sm text-red-200 mb-4">
-      <p class="font-semibold mb-1">Couldn't parse the links registry.</p>
+      <p class="font-semibold mb-1">{t("Couldn't parse the links registry.")}</p>
       <p class="text-red-300/80 font-mono text-[12px]">{props.error}</p>
     </div>
   );
@@ -365,17 +372,19 @@ modules:
 
   return (
     <div class="rounded-lg border border-gray-800/70 bg-gray-900/40 px-5 py-6 text-sm text-gray-400">
-      <p class="mb-2">No links declared yet.</p>
+      <p class="mb-2">{t('No links declared yet.')}</p>
       <p class="text-[12px] text-gray-500 mb-3">
-        Add a <code class="font-mono text-sky-300/80">{LINKS_RECORD}</code> record with one block per module. Minimal example
+        {rich(t('Add a {record} record with one block per module. Minimal example'), {
+          record: <code class="font-mono text-sky-300/80">{LINKS_RECORD}</code>,
+        })}
         <Show when={declared().length > 0}>
-          {' '}— prefilled with this cluster's modules
+          {' '}{t("— prefilled with this cluster's modules")}
         </Show>:
       </p>
       <pre class="text-[11px] font-mono text-gray-300 bg-gray-950/70 border border-gray-800/70 rounded-md px-3 py-2 whitespace-pre-wrap">{example()}</pre>
       <Show when={declared().length > 0}>
         <p class="text-[11px] text-gray-500 mt-3">
-          Modules declared in this project:{' '}
+          {t('Modules declared in this project:')}{' '}
           <For each={declared()}>
             {(id, idx) => (
               <>
@@ -384,7 +393,7 @@ modules:
               </>
             )}
           </For>
-          . Add a block per module you want to surface here.
+          .{' '}{t('Add a block per module you want to surface here.')}
         </p>
       </Show>
     </div>

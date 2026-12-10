@@ -3,6 +3,7 @@ import { daemonStore } from '~/state/daemon';
 import { clusterInfo } from '~/state/project';
 import { Block, KV, BtnRow, Btn } from './atoms';
 import { CLUSTER_CONFIG_KEY, normalizeClusterJson, saveClusterConfig } from './cluster-config';
+import { t } from '~/lib/i18n';
 
 /** Cluster identity + an inline JSON editor for the `cluster` config. */
 export function ClusterBlock() {
@@ -48,7 +49,7 @@ export function ClusterBlock() {
   };
 
   return (
-    <Block title="Cluster" subtitle="Stored as the project config “cluster” (JSON).">
+    <Block title={t('Cluster')} subtitle={t('Stored as the project config “cluster” (JSON).')}>
       <KV k="id" v={info()?.id ?? '—'} />
       <KV k="name" v={info()?.name ?? '—'} />
       <KV k="type" v={info()?.type ?? '—'} />
@@ -58,7 +59,7 @@ export function ClusterBlock() {
         when={editing()}
         fallback={
           <BtnRow>
-            <Btn onClick={() => { void startEdit(); }} disabled={busy()}>{busy() ? '…' : 'edit cluster config'}</Btn>
+            <Btn onClick={() => { void startEdit(); }} disabled={busy()}>{busy() ? '…' : t('edit cluster config')}</Btn>
           </BtnRow>
         }
       >
@@ -68,18 +69,18 @@ export function ClusterBlock() {
           spellcheck={false}
           rows={14}
           class="mt-2 w-full bg-[#020617] border border-gray-700/40 rounded px-2.5 py-1.5 text-[12px] font-mono text-gray-100 focus:outline-none focus:border-emerald-500/55"
-          aria-label="Cluster config (JSON)"
+          aria-label={t('Cluster config (JSON)')}
         />
         <BtnRow>
-          <Btn onClick={() => { void save(); }} disabled={busy()}>{busy() ? 'saving…' : 'save'}</Btn>
-          <Btn onClick={() => { setDraft(null); setError(null); }} disabled={busy()}>cancel</Btn>
+          <Btn onClick={() => { void save(); }} disabled={busy()}>{busy() ? t('saving…') : t('save')}</Btn>
+          <Btn onClick={() => { setDraft(null); setError(null); }} disabled={busy()}>{t('cancel')}</Btn>
         </BtnRow>
       </Show>
       <Show when={error()}>
         <p class="mt-2 text-[11px] text-red-300 font-mono whitespace-pre-wrap">{error()}</p>
       </Show>
       <Show when={saved() && !editing()}>
-        <p class="mt-2 text-[11px] text-emerald-300">Saved.</p>
+        <p class="mt-2 text-[11px] text-emerald-300">{t('Saved.')}</p>
       </Show>
     </Block>
   );

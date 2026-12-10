@@ -9,6 +9,7 @@
  */
 
 import { createSignal } from 'solid-js';
+import { t } from '~/lib/i18n';
 
 export default function TitleEditor(props: {
   initial: string;
@@ -28,21 +29,21 @@ export default function TitleEditor(props: {
           if (e.key === 'Enter') { e.preventDefault(); commit(); }
           else if (e.key === 'Escape') { e.preventDefault(); props.onCancel(); }
         }}
-        placeholder={props.agentId ? `Rename ${props.agentId}…` : 'Rename agent…'}
+        placeholder={props.agentId ? t('Rename {id}…', { id: props.agentId }) : t('Rename agent…')}
         class="flex-1 min-w-0 bg-gray-950 border border-emerald-500/40 rounded px-2 py-1 text-sm text-gray-100 placeholder-gray-600 focus:outline-none"
       />
       <button
         type="button"
         onClick={props.onCancel}
         class="px-2.5 py-1 rounded text-[11px] font-mono uppercase tracking-wider text-gray-400 hover:text-gray-200 border border-gray-800 hover:border-gray-700 transition-colors flex-shrink-0"
-        title="Cancel — Escape"
-      >Cancel</button>
+        title={t('Cancel — Escape')}
+      >{t('Cancel')}</button>
       <button
         type="button"
         onClick={commit}
         class="px-2.5 py-1 rounded text-[11px] font-mono uppercase tracking-wider text-emerald-300 hover:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/40 transition-colors flex-shrink-0"
-        title="Save — Enter"
-      >Save</button>
+        title={t('Save — Enter')}
+      >{t('Save')}</button>
     </>
   );
 }

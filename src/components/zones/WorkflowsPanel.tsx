@@ -13,6 +13,7 @@ import { allDocs, type DocRow } from '~/state/project';
 import { uiStore } from '~/state/ui';
 import { Markdown } from '~/components/ui/Markdown';
 import { useRecord } from '~/lib/use-record';
+import { t } from '~/lib/i18n';
 
 const RUN_LOG_PREFIX = 'workflows/log/';
 
@@ -68,13 +69,13 @@ export default function WorkflowsPanel() {
           </svg>
         </div>
         <div>
-          <h1 class="text-base font-semibold text-gray-100">Workflows</h1>
-          <p class="text-xs text-gray-500">Reusable runbooks — follow the matching one instead of improvising</p>
+          <h1 class="text-base font-semibold text-gray-100">{t('Workflows')}</h1>
+          <p class="text-xs text-gray-500">{t('Reusable runbooks — follow the matching one instead of improvising')}</p>
         </div>
         <div class="ml-auto flex items-center gap-2">
           <Show when={workflows().length > 0}>
             <span class="text-[10px] font-mono uppercase tracking-wider text-gray-500">
-              {visible().length} of {workflows().length}
+              {t('{shown} of {total}', { shown: visible().length, total: workflows().length })}
             </span>
           </Show>
           <button
@@ -82,7 +83,7 @@ export default function WorkflowsPanel() {
             onClick={() => uiStore.setActiveZone('architect')}
             class="px-2.5 py-1 rounded-md bg-gray-800/60 hover:bg-gray-700/60 text-gray-300 text-[11px] font-mono uppercase tracking-wider transition-colors"
           >
-            ← back
+            {t('← back')}
           </button>
         </div>
       </header>
@@ -92,7 +93,7 @@ export default function WorkflowsPanel() {
           <div class="flex items-center gap-2 mb-4">
             <input
               type="text"
-              placeholder="Search by id or title…"
+              placeholder={t('Search by id or title…')}
               value={search()}
               onInput={(e) => setSearch(e.currentTarget.value)}
               class="bg-gray-900/60 border border-gray-800 rounded-md px-3 py-1.5 text-xs text-gray-200 placeholder-gray-600 focus:outline-none focus:border-violet-500/50 flex-1 max-w-xs"
@@ -100,7 +101,7 @@ export default function WorkflowsPanel() {
           </div>
 
           <Show when={workflows().length === 0}>
-            <p class="text-sm text-gray-500">No workflows in this project yet.</p>
+            <p class="text-sm text-gray-500">{t('No workflows in this project yet.')}</p>
           </Show>
 
           <ul class="space-y-3">
@@ -137,11 +138,11 @@ function WorkflowCard(props: { workflow: Workflow; expanded: boolean; onToggle: 
           <div class="text-sm text-gray-100 font-medium">{doc().title ?? doc().id}</div>
           <div class="text-[10px] text-gray-500 mt-0.5 flex flex-wrap items-center gap-2">
             <Show when={props.workflow.runs > 0}>
-              <span class="font-mono">{props.workflow.runs} run{props.workflow.runs === 1 ? '' : 's'}</span>
+              <span class="font-mono">{props.workflow.runs === 1 ? t('1 run') : t('{n} runs', { n: props.workflow.runs })}</span>
             </Show>
             <Show when={doc().updated}>
               <Show when={props.workflow.runs > 0}><span class="text-gray-700">·</span></Show>
-              <span class="font-mono">updated {doc().updated}</span>
+              <span class="font-mono">{t('updated {date}', { date: doc().updated ?? '' })}</span>
             </Show>
           </div>
         </div>
@@ -154,10 +155,10 @@ function WorkflowCard(props: { workflow: Workflow; expanded: boolean; onToggle: 
       <Show when={props.expanded}>
         <div class="px-4 pb-4 pt-2 border-t border-gray-800/60">
           <Show when={file.loading() && !file.record()}>
-            <p class="text-xs text-gray-500 font-mono">loading…</p>
+            <p class="text-xs text-gray-500 font-mono">{t('loading…')}</p>
           </Show>
           <Show when={!file.loading() && !file.record()}>
-            <p class="text-xs text-red-400 font-mono">couldn't load this workflow</p>
+            <p class="text-xs text-red-400 font-mono">{t("couldn't load this workflow")}</p>
           </Show>
           <Show when={file.record()}>
             <Markdown
