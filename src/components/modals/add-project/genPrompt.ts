@@ -26,7 +26,7 @@
  *      `init` is now a graceful no-op if already scaffolded (no --force
  *      question), and a bare `python3 daemon.py` auto-scaffolds too.
  *   2. The daemon writes the v27 layout + cluster.yaml + AGENT_INSTRUCTIONS
- *      (→ CLAUDE.md/AGENTS.md/GEMINI.md/.cursorrules) + docs + modules
+ *      (→ CLAUDE.md/AGENTS.md/.cursorrules) + docs + modules
  *      (general+project) + starter task + .gitignore, pinned to the live
  *      published STANDARD_VERSION. No hand-authoring, no schema decisions.
  */
@@ -154,7 +154,7 @@ export function genPrompt(answers: AddProjectAnswers): string {
   L.push('   writes text files and EXITS immediately; it opens no port and starts');
   L.push('   no server). This produces the full standard tree at the live standard');
   L.push('   version — folder layout, public/cluster.yaml, AGENT_INSTRUCTIONS.md');
-  L.push('   plus the rendered CLAUDE.md / AGENTS.md / GEMINI.md / .cursor rules /');
+  L.push('   plus the rendered CLAUDE.md / AGENTS.md / .cursor rules /');
   L.push('   .clinerules, docs, modules general+project, a starter task, and the');
   L.push('   repo-root .gitignore — nothing for you to hand-author or decide:');
   L.push(`     python3 .meshkore/scripts/daemon.py init --name "${name}" --id "${slug}"`);
