@@ -16,7 +16,7 @@
  * surface, and font-size tokens.
  */
 
-export type ThemeId = 'emerald' | 'indigo' | 'amber' | 'slate';
+export type ThemeId = 'house' | 'emerald' | 'indigo' | 'amber' | 'slate';
 export type SizeId = 'compact' | 'default' | 'large';
 /** 2026-06-12 — Chat-area output palette. Sits on top of the chosen
  *  theme: `colorful` keeps the JetBrains-Darcula token colours for
@@ -40,6 +40,7 @@ export interface SizeMeta {
 }
 
 export const THEME_OPTIONS: readonly ThemeMeta[] = [
+  { id: 'house',   label: 'MeshKore', swatches: ['#facc15', '#a78bfa', '#4ade80'] },
   { id: 'emerald', label: 'Emerald', swatches: ['#10b981', '#0ea5e9', '#a78bfa'] },
   { id: 'indigo',  label: 'Indigo',  swatches: ['#6366f1', '#22d3ee', '#fb7185'] },
   { id: 'amber',   label: 'Amber',   swatches: ['#f59e0b', '#ef4444', '#fde047'] },
@@ -67,6 +68,7 @@ export const CHAT_PALETTE_OPTIONS: readonly ChatPaletteMeta[] = [
 export const THEME_VAR_NAMES = [
   '--theme-accent',
   '--theme-accent-bright',
+  '--theme-accent-hover',
   '--theme-accent-glow',
   '--theme-accent-soft-bg',
   '--theme-accent-soft-border',
@@ -106,9 +108,46 @@ export const THEME_VAR_NAMES = [
 export type ThemeVar = (typeof THEME_VAR_NAMES)[number];
 
 export const THEMES: Record<ThemeId, Record<ThemeVar, string>> = {
+  // BRS-7 · MeshKore house theme (default): near-black zinc, yellow primary
+  // fill, lilac text accent, green/red only for states.
+  house: {
+    '--theme-accent': '#facc15',
+    '--theme-accent-bright': '#a78bfa',
+    '--theme-accent-hover': '#fde047',
+    '--theme-accent-glow': 'rgba(167, 139, 250, 0.40)',
+    '--theme-accent-soft-bg': 'rgba(167, 139, 250, 0.10)',
+    '--theme-accent-soft-border': 'rgba(167, 139, 250, 0.35)',
+    '--theme-status-active': '#a78bfa',
+    '--theme-status-active-ring': '#ddd6fe',
+    '--theme-status-active-glow': 'rgba(167, 139, 250, 0.5)',
+    '--theme-status-running': '#facc15',
+    '--theme-status-running-ring': '#fef08a',
+    '--theme-status-running-glow': 'rgba(250, 204, 21, 0.5)',
+    '--theme-status-next': '#d4d4d8',
+    '--theme-status-next-ring': '#f4f4f5',
+    '--theme-status-next-glow': 'rgba(212, 212, 216, 0.35)',
+    '--theme-status-done': '#4ade80',
+    '--theme-status-done-ring': '#bbf7d0',
+    '--theme-status-done-glow': 'rgba(74, 222, 128, 0.4)',
+    '--theme-byline-agent': '#f4f4f5',
+    '--theme-byline-user': '#c4b5fd',
+    '--theme-surface-tint': 'rgba(255, 255, 255, 0.08)',
+    '--theme-text-primary': '#f4f4f5',
+    '--theme-text-secondary': '#d4d4d8',
+    '--theme-text-dim': '#a1a1aa',
+    '--theme-text-quiet': '#8b8b95',
+    '--theme-tok-url':     '#a78bfa',
+    '--theme-tok-string':  '#a5c261',
+    '--theme-tok-stamp':   '#d8b76a',
+    '--theme-tok-path':    '#fde047',
+    '--theme-tok-literal': '#cc7832',
+    '--theme-tok-number':  '#c4b5fd',
+    '--theme-tok-ident':   '#e4e4e7',
+  },
   emerald: {
     '--theme-accent': '#10b981',
     '--theme-accent-bright': '#34d399',
+    '--theme-accent-hover': '#34d399',
     '--theme-accent-glow': 'rgba(52, 211, 153, 0.45)',
     '--theme-accent-soft-bg': 'rgba(52, 211, 153, 0.06)',
     '--theme-accent-soft-border': 'rgba(52, 211, 153, 0.30)',
@@ -143,6 +182,7 @@ export const THEMES: Record<ThemeId, Record<ThemeVar, string>> = {
   indigo: {
     '--theme-accent': '#6366f1',
     '--theme-accent-bright': '#818cf8',
+    '--theme-accent-hover': '#818cf8',
     '--theme-accent-glow': 'rgba(129, 140, 248, 0.50)',
     '--theme-accent-soft-bg': 'rgba(129, 140, 248, 0.08)',
     '--theme-accent-soft-border': 'rgba(129, 140, 248, 0.35)',
@@ -177,6 +217,7 @@ export const THEMES: Record<ThemeId, Record<ThemeVar, string>> = {
   amber: {
     '--theme-accent': '#f59e0b',
     '--theme-accent-bright': '#fbbf24',
+    '--theme-accent-hover': '#fbbf24',
     '--theme-accent-glow': 'rgba(251, 191, 36, 0.50)',
     '--theme-accent-soft-bg': 'rgba(251, 191, 36, 0.08)',
     '--theme-accent-soft-border': 'rgba(251, 191, 36, 0.35)',
@@ -211,6 +252,7 @@ export const THEMES: Record<ThemeId, Record<ThemeVar, string>> = {
   slate: {
     '--theme-accent': '#94a3b8',
     '--theme-accent-bright': '#cbd5e1',
+    '--theme-accent-hover': '#cbd5e1',
     '--theme-accent-glow': 'rgba(203, 213, 225, 0.40)',
     '--theme-accent-soft-bg': 'rgba(203, 213, 225, 0.06)',
     '--theme-accent-soft-border': 'rgba(203, 213, 225, 0.30)',

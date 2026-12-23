@@ -4,10 +4,10 @@
  * outcome's colour. Replaces the coloured left bar (already the rail's
  * language for agents and projects). */
 
-.agent-rack .rack-unit { fill: rgba(31, 41, 55, 0.9); stroke: rgba(75, 85, 99, 0.8); stroke-width: 0.6; }
-.agent-rack .rack-slot { stroke: rgba(107, 114, 128, 0.7); stroke-width: 0.8; stroke-linecap: round; }
-.agent-rack .rack-led { fill: var(--rack-led, rgb(52, 211, 153)); }
-.agent-rack .rack-scan { fill: var(--rack-led, rgb(52, 211, 153)); opacity: 0; }
+.agent-rack .rack-unit { fill: rgba(38,38,43, 0.9); stroke: rgba(82,82,91, 0.8); stroke-width: 0.6; }
+.agent-rack .rack-slot { stroke: rgba(113,113,122, 0.7); stroke-width: 0.8; stroke-linecap: round; }
+.agent-rack .rack-led { fill: var(--rack-led, rgb(167,139,250)); }
+.agent-rack .rack-scan { fill: var(--rack-led, rgb(167,139,250)); opacity: 0; }
 
 .agent-rack--working .rack-led { animation: rack-blink 1.3s steps(2, jump-none) infinite; }
 .agent-rack--working .rack-led:nth-of-type(2n) { animation-duration: 0.9s; }

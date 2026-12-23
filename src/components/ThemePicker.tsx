@@ -76,12 +76,12 @@ export default function ThemePicker() {
         style={
           open()
             ? {
-                color: 'var(--theme-accent-bright, #34d399)',
-                'border-color': 'var(--theme-accent-bright, #34d399)',
+                color: 'var(--theme-accent-bright, #a78bfa)',
+                'border-color': 'var(--theme-accent-bright, #a78bfa)',
                 background: 'color-mix(in srgb, var(--theme-accent-bright) 12%, transparent)',
               }
             : {
-                color: '#9ca3af',
+                color: '#a1a1aa',
                 'border-color': 'transparent',
               }
         }
@@ -110,8 +110,8 @@ export default function ThemePicker() {
           class="absolute right-0 top-full mt-2 z-50 rounded-lg"
           style={{
             width: '360px',
-            background: '#080c12',
-            border: '1px solid rgba(120, 130, 150, 0.45)',
+            background: '#0a0a0b',
+            border: '1px solid rgba(139,139,149, 0.45)',
             'backdrop-filter': 'blur(12px)',
             /* Strong drop shadow so the panel reads CLEARLY above the
              * dim cockpit background. Field report 2026-06-10:
@@ -214,7 +214,7 @@ function ThemeTab() {
                     themeStore.themeId() === opt.id
                       ? {
                           background: 'rgba(255,255,255,0.06)',
-                          border: '1px solid rgba(120,130,150,0.40)',
+                          border: '1px solid rgba(139,139,149,0.40)',
                         }
                       : { border: '1px solid transparent' }
                   }
@@ -257,7 +257,7 @@ function ThemeTab() {
                     themeStore.chatPalette() === opt.id
                       ? {
                           background: 'rgba(255,255,255,0.06)',
-                          border: '1px solid rgba(120,130,150,0.40)',
+                          border: '1px solid rgba(139,139,149,0.40)',
                         }
                       : { border: '1px solid transparent' }
                   }
@@ -269,15 +269,15 @@ function ThemeTab() {
                         when={opt.id === 'colorful'}
                         fallback={
                           <>
-                            <span class="w-3 h-3 rounded-full" style={{ background: '#c8cdd3' }} />
-                            <span class="w-3 h-3 rounded-full" style={{ background: '#9ca3af' }} />
-                            <span class="w-3 h-3 rounded-full" style={{ background: '#6b7280' }} />
+                            <span class="w-3 h-3 rounded-full" style={{ background: '#d4d4d8' }} />
+                            <span class="w-3 h-3 rounded-full" style={{ background: '#a1a1aa' }} />
+                            <span class="w-3 h-3 rounded-full" style={{ background: '#71717a' }} />
                           </>
                         }
                       >
-                        <span class="w-3 h-3 rounded-full" style={{ background: '#ffc66d' }} />
-                        <span class="w-3 h-3 rounded-full" style={{ background: '#9cdcfe' }} />
-                        <span class="w-3 h-3 rounded-full" style={{ background: '#a5c261' }} />
+                        <span class="w-3 h-3 rounded-full" style={{ background: '#facc15' }} />
+                        <span class="w-3 h-3 rounded-full" style={{ background: '#ddd6fe' }} />
+                        <span class="w-3 h-3 rounded-full" style={{ background: '#c4b5fd' }} />
                       </Show>
                     </span>
                     <span class="font-mono text-gray-200">{opt.label}</span>
@@ -314,12 +314,12 @@ function ColoursTab() {
         varName="--theme-byline-agent"
         onPick={setAgentOverride}
         chips={[
-          { hex: '#f3f4f6', label: t('White') },
+          { hex: '#f4f4f4', label: t('White') },
           { hex: '#86efac', label: t('Emerald') },
-          { hex: '#7dd3fc', label: t('Sky') },
-          { hex: '#fde68a', label: t('Amber') },
+          { hex: '#c4b5fd', label: t('Sky') },
+          { hex: '#fef08a', label: t('Amber') },
           { hex: '#c4b5fd', label: t('Violet') },
-          { hex: '#cbd5e1', label: t('Slate') },
+          { hex: '#d4d4d8', label: t('Slate') },
         ]}
       />
       <ColourRow
@@ -327,12 +327,12 @@ function ColoursTab() {
         varName="--theme-accent"
         onPick={setAccentOverride}
         chips={[
-          { hex: '#10b981', label: t('Emerald') },
-          { hex: '#6366f1', label: t('Indigo') },
-          { hex: '#f59e0b', label: t('Amber') },
-          { hex: '#94a3b8', label: t('Slate') },
-          { hex: '#ec4899', label: t('Pink') },
-          { hex: '#22d3ee', label: t('Cyan') },
+          { hex: '#a78bfa', label: t('Emerald') },
+          { hex: '#8b5cf6', label: t('Indigo') },
+          { hex: '#facc15', label: t('Amber') },
+          { hex: '#a78bfa', label: t('Slate') },
+          { hex: '#a78bfa', label: t('Pink') },
+          { hex: '#a78bfa', label: t('Cyan') },
         ]}
       />
     </div>
@@ -380,7 +380,7 @@ function ColourRow(props: {
           type="button"
           onClick={() => themeStore.setOverride(props.varName, null)}
           class="w-6 h-6 rounded-full transition-transform hover:scale-110 flex items-center justify-center text-gray-500 hover:text-gray-200"
-          style={{ border: '1px dashed rgba(160,160,160,0.40)' }}
+          style={{ border: '1px dashed rgba(161,161,170,0.40)' }}
           title={t('Clear override (use preset value)')}
           aria-label={t('Clear {target} override', { target: props.label })}
         >
@@ -404,7 +404,7 @@ function SizesTab() {
               themeStore.sizeId() === opt.id
                 ? {
                     background: 'rgba(255,255,255,0.06)',
-                    border: '1px solid rgba(120,130,150,0.40)',
+                    border: '1px solid rgba(139,139,149,0.40)',
                   }
                 : { border: '1px solid transparent' }
             }

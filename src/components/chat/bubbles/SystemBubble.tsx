@@ -22,8 +22,8 @@ type Tint = { border: string; dot: string; text: string };
 
 const TINTS: Record<'error' | 'warning' | 'info', Tint> = {
   error: { border: '#ef4444', dot: '#f87171', text: '#fecaca' },
-  warning: { border: '#f59e0b', dot: '#fbbf24', text: '#fde68a' },
-  info: { border: '#6b7280', dot: '#9ca3af', text: '#d1d5db' },
+  warning: { border: '#facc15', dot: '#facc15', text: '#fef08a' },
+  info: { border: '#71717a', dot: '#a1a1aa', text: '#d4d4d8' },
 };
 
 /** ES-2 — "new code client from here". A rule across the thread, not a

@@ -20,7 +20,7 @@
    Layered backgrounds give the eye discrete "places". Tier 0 = canvas
    (the desk), Tier 1 = panels (the 3 columns), Tier 2 = bar (header),
    Tier 3 = cards inside panels. Borders are stronger between columns
-   than within. The canvas (#161d29) is BRIGHTER than panels and cards
+   than within. The canvas (#1a1a1e) is BRIGHTER than panels and cards
    so cards/panels read as objects sitting on the desk — V78f decision.
 
    Use the semantic Tailwind utilities first (bg-canvas, bg-panel,
@@ -33,43 +33,43 @@
    legacy markup migrated from the V80 monolith stays legible. */
 :root {
   /* Backgrounds */
-  /* V107.1 — canvas lifted from #161d29 → #1f2a3d so the gaps
+  /* V107.1 — canvas lifted from #1a1a1e → #26262b so the gaps
      between columns read as clearly brighter than the panels
-     (#0a0f17). Operator: "no se ve mucho la separación entre
+     (#0e0e10). Operator: "no se ve mucho la separación entre
      columnas porque el fondo es demasiado oscuro." */
-  --bg-canvas:      #1f2a3d;
-  --bg-page:        #1f2a3d;
-  --bg-panel:       #0a0f17;
-  --bg-panel-alt:   #0a0f17;
-  --bg-bar:         #060a12;
-  --bg-card:        #0e141f;
-  --bg-card-hover:  #161e2c;
-  --bg-input:       #0a101b;
+  --bg-canvas:      #1a1a1e;
+  --bg-page:        #1a1a1e;
+  --bg-panel:       #0a0a0b;
+  --bg-panel-alt:   #0e0e10;
+  --bg-bar:         #0a0a0b;
+  --bg-card:        #121214;
+  --bg-card-hover:  #1a1a1e;
+  --bg-input:       #0a0a0b;
 
   /* Borders */
-  --border-col:      rgba(120,130,150,0.22);
-  --border-col-glow: rgba(120,130,150,0.10);
-  --border-bar:      rgba(120,130,150,0.28);
-  --border-soft:     rgba(60,75,110,0.55);
+  --border-col:      rgba(255,255,255,0.10);
+  --border-col-glow: rgba(255,255,255,0.05);
+  --border-bar:      rgba(255,255,255,0.12);
+  --border-soft:     rgba(255,255,255,0.08);
 
   /* Panel chrome */
-  --panel-radius:   12px;
+  --panel-radius:   14px;
   /* V82 — operator request 2026-05-26: shave 2 px off the gap between
      the header and the three-col so the cockpit reads tighter. */
   --panel-gap:      8px;
-  --panel-shadow:   0 12px 32px rgba(0,0,0,0.70), 0 0 0 1px rgba(30,50,100,0.30);
+  --panel-shadow:   0 12px 32px rgba(0,0,0,0.70), 0 0 0 1px rgba(255,255,255,0.04);
   --bar-shadow:     0 10px 24px rgba(0,0,0,0.70), inset 0 1px 0 rgba(255,255,255,0.04);
   --shadow-card:    0 1px 0 rgba(255,255,255,0.04) inset, 0 2px 6px rgba(0,0,0,0.50);
   --shadow-card-hov:0 1px 0 rgba(255,255,255,0.06) inset, 0 8px 22px rgba(0,0,0,0.65);
 
   /* Text — V68 five-tier scale */
-  --text-primary: #f3f4f6;
-  --text-strong:  #e5e7eb;
-  --text-body:    #d1d5db;
-  --text-muted:   #9ca3af;
-  --text-faint:   #6b7280;
-  --icon-default: #d1d5db;
-  --icon-muted:   #9ca3af;
+  --text-primary: #f4f4f4;
+  --text-strong:  #e4e4e4;
+  --text-body:    #d4d4d8;
+  --text-muted:   #a1a1aa;
+  --text-faint:   #8b8b95;
+  --icon-default: #d4d4d8;
+  --icon-muted:   #a1a1aa;
 }
 
 @layer base {
@@ -77,7 +77,11 @@
     background: var(--bg-canvas);
     color: var(--text-strong);
     font-family: 'Inter', system-ui, sans-serif;
+    letter-spacing: -0.011em;
     -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: rgba(167,139,250,.35); color: #fff; }
+  :focus-visible { outline: 2px solid #facc15; outline-offset: 2px;
   }
   /* Mono utility (also exists as Tailwind `font-mono`). Kept as a named
      class so static HTML in error fallbacks can use it without Tailwind. */
@@ -87,7 +91,7 @@
 @layer utilities {
   /* Brand gradient used for hero word accents. Same gradient as webapp/. */
   .grad {
-    background: linear-gradient(135deg, #34d399 0%, #6ee7b7 60%, #a7f3d0 100%);
+    background: linear-gradient(100deg, #facc15 10%, #a78bfa 90%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -109,7 +113,7 @@
   .uppercase.tracking-wider.text-gray-500,
   .uppercase.tracking-wider.text-gray-600,
   .uppercase.tracking-wider.text-gray-700 {
-    color: #cbd5e1 !important;
+    color: #d4d4d8 !important;
     font-weight: 600;
   }
   .uppercase.tracking-wider.text-gray-500:hover,
@@ -117,3 +121,7 @@
     color: var(--text-primary) !important;
   }
 }
+
+/* BRS-7 · house logo tile (same mark, house colours, every theme) */
+.mk-logo { background: #facc15; box-shadow: 0 0 0 1px rgba(250,204,21,.3), 0 4px 14px rgba(250,204,21,.18); }
+.mk-logo:hover { background: #fde047; }

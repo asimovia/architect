@@ -203,7 +203,7 @@ export function AutoUpdateFlowHost(): JSX.Element {
     <Show when={isOpen()}>
       <Portal mount={document.body}>
         <div class="fixed inset-0 z-[55] flex items-center justify-center p-4 pointer-events-none">
-          <div class="max-w-xl w-full rounded-xl shadow-2xl p-5 bg-[#0b1220] border border-gray-700/40 pointer-events-auto">
+          <div class="max-w-xl w-full rounded-xl shadow-2xl p-5 bg-[#121214] border border-gray-700/40 pointer-events-auto">
             <Switch>
               <Match when={phase().kind === 'step' && (phase() as Extract<Phase, { kind: 'step' }>)}>
                 {(p) => <StepView idx={p().idx} sub={p().sub} onCancel={cancelToResume} />}

@@ -53,7 +53,7 @@ export interface AgentTypeInfo {
  *  Every consumer of `AgentTypeInfo.color` MUST treat it as an opaque
  *  CSS `<color>` value (never slice/concat it as a raw hex — use
  *  `color-mix(in srgb, ${color} N%, transparent)` for tints). */
-const FIXED_AGENT_COLOR = 'var(--theme-accent-bright, #34d399)';
+const FIXED_AGENT_COLOR = 'var(--theme-accent-bright, #fde047)';
 
 export const AGENT_TYPES: Record<AgentType, AgentTypeInfo> = {
   custom: {
@@ -61,7 +61,7 @@ export const AGENT_TYPES: Record<AgentType, AgentTypeInfo> = {
     label: 'General coder',
     shortLabel: 'Coder',
     emoji: '🧠',
-    color: '#34d399',
+    color: '#fde047',
     role:
       'The default coordinator role — owns the roadmap, modules, tasks, ' +
       'integrity checks, deploys, docs, the lot. Specialised agents ' +
@@ -118,7 +118,7 @@ export const AGENT_TYPES: Record<AgentType, AgentTypeInfo> = {
     id: 'docs',
     label: 'Docs',
     emoji: '📚',
-    color: '#9ca3af',
+    color: '#a1a1aa',
     role:
       'Owns narrative documentation: READMEs, operator manuals, ' +
       'architecture notes, .meshkore/docs/*.md, comments at file headers. ' +

@@ -233,10 +233,10 @@ export function ProjectDebugModalHost(): JSX.Element {
     <Show when={target()}>
       <Portal mount={document.body}>
         <div
-          class="fixed inset-0 z-[60] flex items-center justify-center p-6 bg-[rgba(2,4,12,0.78)] backdrop-blur"
+          class="fixed inset-0 z-[60] flex items-center justify-center p-6 bg-[rgba(10,10,11,0.78)] backdrop-blur"
           onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}
         >
-          <div class="w-full max-w-4xl max-h-[88vh] bg-[#0b1220] border border-gray-700/40 rounded-2xl shadow-2xl grid grid-rows-[auto_auto_minmax(0,1fr)_auto] overflow-hidden">
+          <div class="w-full max-w-4xl max-h-[88vh] bg-[#121214] border border-gray-700/40 rounded-2xl shadow-2xl grid grid-rows-[auto_auto_minmax(0,1fr)_auto] overflow-hidden">
             <header class="flex items-start gap-3 px-5 pt-4 pb-3 border-b border-gray-800/60">
               <div class="flex-1 min-w-0">
                 <h2 class="text-base font-semibold text-gray-100 truncate">

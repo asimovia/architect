@@ -193,7 +193,7 @@ export function ClientModelEffortPicker(props: {
                 class="px-2.5 py-1.5 text-[12px] font-mono border transition flex-shrink-0"
                 classList={{
                   'bg-emerald-500/12 border-emerald-500/60 text-white': props.value.effort === e.id,
-                  'bg-[rgba(11,18,32,0.5)] border-gray-700/40 text-gray-300 hover:text-gray-100': props.value.effort !== e.id,
+                  'bg-[rgba(18,18,20,0.5)] border-gray-700/40 text-gray-300 hover:text-gray-100': props.value.effort !== e.id,
                 }}
               >{e.label}</button>
             )}

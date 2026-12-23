@@ -55,11 +55,11 @@ try {
   // Fall back to a plain HTML message so the user sees SOMETHING even when
   // the framework boot fails. Keeps the cockpit URL from looking dead.
   root.innerHTML = `
-    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;color:#fee2e2;background:#020617;font-family:system-ui,sans-serif">
+    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;color:#e8e8e8;background:#0a0a0b;font-family:system-ui,sans-serif">
       <div style="max-width:36rem">
         <h1 style="font-size:1.5rem;font-weight:700;margin-bottom:0.75rem">${t('Architect failed to boot')}</h1>
         <p style="opacity:0.8;margin-bottom:1rem">${t('The Solid runtime threw on mount. Check the browser console for the full stack.')}</p>
-        <pre style="background:#0f172a;border:1px solid #1f2937;border-radius:0.5rem;padding:0.75rem;font-size:0.85rem;overflow:auto">${(err as Error)?.stack ?? String(err)}</pre>
+        <pre style="background:#18181b;border:1px solid #26262b;border-radius:0.5rem;padding:0.75rem;font-size:0.85rem;overflow:auto">${(err as Error)?.stack ?? String(err)}</pre>
       </div>
     </div>
   `;

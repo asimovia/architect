@@ -97,7 +97,7 @@ export default function SessionInfo(props: { conv: string }) {
         <div
           role="dialog"
           aria-label={t('Session reference')}
-          class="absolute right-0 top-9 z-50 w-[min(34rem,90vw)] rounded-md border border-gray-700/70 bg-[#0b1220] shadow-2xl p-3"
+          class="absolute right-0 top-9 z-50 w-[min(34rem,90vw)] rounded-md border border-gray-700/70 bg-[#121214] shadow-2xl p-3"
         >
           <div class="text-[11px] uppercase tracking-wider text-gray-500 mb-2">{t('Session')}</div>
           <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px] font-mono select-text">

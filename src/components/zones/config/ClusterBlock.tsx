@@ -68,7 +68,7 @@ export function ClusterBlock() {
           onInput={(e) => setDraft(e.currentTarget.value)}
           spellcheck={false}
           rows={14}
-          class="mt-2 w-full bg-[#020617] border border-gray-700/40 rounded px-2.5 py-1.5 text-[12px] font-mono text-gray-100 focus:outline-none focus:border-emerald-500/55"
+          class="mt-2 w-full bg-[#0a0a0b] border border-gray-700/40 rounded px-2.5 py-1.5 text-[12px] font-mono text-gray-100 focus:outline-none focus:border-emerald-500/55"
           aria-label={t('Cluster config (JSON)')}
         />
         <BtnRow>

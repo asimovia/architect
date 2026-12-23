@@ -73,14 +73,14 @@ export function Modal(props: ModalProps): JSX.Element {
           class={
             props.floating
               ? 'fixed inset-0 flex items-center justify-center p-4 pointer-events-none'
-              : 'fixed inset-0 flex items-center justify-center p-4 bg-[rgba(2,4,12,0.78)] backdrop-blur'
+              : 'fixed inset-0 flex items-center justify-center p-4 bg-[rgba(10,10,11,0.78)] backdrop-blur'
           }
           /* dynamic: callers can stack modals via props.zIndex */
           style={{ 'z-index': String(props.zIndex ?? 50) }}
           onMouseDown={onBackdropDown}
           onClick={onBackdropClick}
         >
-          <div class="w-full max-w-2xl max-h-[90vh] bg-[#0b1220] border border-gray-700/40 rounded-2xl shadow-2xl grid grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden pointer-events-auto">
+          <div class="w-full max-w-2xl max-h-[90vh] bg-[#121214] border border-gray-700/40 rounded-2xl shadow-2xl grid grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden pointer-events-auto">
             <header class="flex items-start gap-3 px-5 pt-4 pb-3 border-b border-gray-800/60">
               <div class="flex-1 min-w-0">
                 <Show when={props.title}>

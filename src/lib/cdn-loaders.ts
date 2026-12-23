@@ -65,7 +65,7 @@ export function ensureMermaid(): Promise<MermaidLike> {
       mer.initialize({
         startOnLoad: false,
         theme: 'dark',
-        themeVariables: { darkMode: true, background: '#0b1220' },
+        themeVariables: { darkMode: true, background: '#121214' },
       });
       return mer;
     });

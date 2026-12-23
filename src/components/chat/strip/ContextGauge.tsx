@@ -13,8 +13,8 @@ export default function ContextGauge(props: { context: ChatContextBlock }) {
   const hot = (): boolean => !!props.context.should_compact;
   const ring = (): string => {
     const deg = Math.round((props.context.fill_ratio ?? 0) * 360);
-    const fill = hot() ? '#f59e0b' : '#34d399';
-    return `conic-gradient(${fill} ${deg}deg, rgba(75,85,99,0.4) ${deg}deg)`;
+    const fill = hot() ? '#facc15' : '#a78bfa';
+    return `conic-gradient(${fill} ${deg}deg, rgba(82,82,91,0.4) ${deg}deg)`;
   };
   const tip = (): string =>
     `Context window: ${pct()}% full `

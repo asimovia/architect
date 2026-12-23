@@ -105,7 +105,7 @@ export function StorageBlock() {
                       style={{
                         width: `${Math.max(2, pct())}%`,
                         background: b.exists
-                          ? 'var(--theme-accent-bright, #34d399)'
+                          ? 'var(--theme-accent-bright, #a78bfa)'
                           : 'transparent',
                         opacity: b.exists ? 0.8 : 0,
                       }}

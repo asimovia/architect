@@ -25,7 +25,7 @@ export default function ReviveList(props: { stopped: KnownProject[] }) {
             <button
               type="button"
               onClick={() => setPicked(s)}
-              class="flex items-center gap-2.5 w-full bg-[rgba(11,18,32,0.6)] border border-gray-700/35 rounded-lg px-3.5 py-3 text-left transition hover:bg-[rgba(11,18,32,0.95)] hover:border-blue-400/45"
+              class="flex items-center gap-2.5 w-full bg-[rgba(18,18,20,0.6)] border border-gray-700/35 rounded-lg px-3.5 py-3 text-left transition hover:bg-[rgba(18,18,20,0.95)] hover:border-blue-400/45"
             >
               <div class="flex-1 min-w-0">
                 <div class="text-[13.5px] font-semibold text-gray-200">{name}</div>
@@ -40,7 +40,7 @@ export default function ReviveList(props: { stopped: KnownProject[] }) {
         }}
       </For>
       <Show when={picked()}>
-        <pre class="bg-[#020617] border border-emerald-500/35 rounded-lg p-3 font-mono text-[11.5px] text-emerald-200 whitespace-pre-wrap break-words">{cmd(picked()!)}</pre>
+        <pre class="bg-[#0a0a0b] border border-emerald-500/35 rounded-lg p-3 font-mono text-[11.5px] text-emerald-200 whitespace-pre-wrap break-words">{cmd(picked()!)}</pre>
         <p class="text-[11.5px] text-gray-500 leading-relaxed">
           {t('Paste that in a terminal at the project root. The rail picks it up automatically.')}
         </p>

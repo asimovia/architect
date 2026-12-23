@@ -234,7 +234,7 @@ export function RemoteControlBlock() {
               <span class="text-[10px] text-gray-600">{t('Never expires — rotate or revoke below.')}</span>
             </div>
             <div class="flex gap-1.5 items-center">
-              <code class="flex-1 min-w-0 truncate bg-[#020617] border border-gray-700/40 rounded px-2.5 py-1.5 text-[12px] font-mono text-gray-100 select-all">
+              <code class="flex-1 min-w-0 truncate bg-[#0a0a0b] border border-gray-700/40 rounded px-2.5 py-1.5 text-[12px] font-mono text-gray-100 select-all">
                 {revealed() ? token() : '••••••••••••••••••••••••'}
               </code>
               <button
@@ -291,7 +291,7 @@ export function RemoteControlBlock() {
               </div>
             </div>
             <Show when={snippetOpen()}>
-              <pre class="bg-[#020617] border border-gray-700/40 rounded px-2.5 py-2 text-[11px] font-mono leading-relaxed text-gray-200 overflow-x-auto whitespace-pre">
+              <pre class="bg-[#0a0a0b] border border-gray-700/40 rounded px-2.5 py-2 text-[11px] font-mono leading-relaxed text-gray-200 overflow-x-auto whitespace-pre">
                 {connectionSnippet(revealed() ? token()! : '<token — use Copy>')}
               </pre>
               <p class="text-[10px] text-gray-600 leading-snug">

@@ -141,8 +141,8 @@ export default function Header() {
       <div class="h-12 flex items-center gap-2 px-3">
 
         {/* LEFT — logo (V63: click → About modal with build version) */}
-        <button type="button" class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center flex-shrink-0 hover:bg-emerald-500/25 transition-colors" title={t('MeshKore Architect — click for build info')} onClick={openAboutModal}>
-          <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" aria-hidden="true">
+        <button type="button" class="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors mk-logo" title={t('MeshKore Architect — click for build info')} onClick={openAboutModal}>
+          <svg class="w-4 h-4" style={{ color: "#0a0a0b" }} viewBox="0 0 24 24" aria-hidden="true">
             <g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none">
               <line x1="12" y1="12" x2="12" y2="3.5" /><line x1="12" y1="12" x2="20.5" y2="12" /><line x1="12" y1="12" x2="12" y2="20.5" /><line x1="12" y1="12" x2="3.5" y2="12" />
             </g>

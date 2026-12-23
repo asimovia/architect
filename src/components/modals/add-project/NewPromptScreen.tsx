@@ -324,7 +324,7 @@ export default function NewPromptScreen(props: { answers: AddProjectAnswers }) {
         </>
       }
     >
-      <div class="relative bg-[#020617] border border-emerald-500/35 rounded-lg p-3.5 pr-16 font-mono text-[11.5px] text-slate-300 leading-relaxed whitespace-pre-wrap break-words max-h-[320px] overflow-y-auto">
+      <div class="relative bg-[#0a0a0b] border border-emerald-500/35 rounded-lg p-3.5 pr-16 font-mono text-[11.5px] text-slate-300 leading-relaxed whitespace-pre-wrap break-words max-h-[320px] overflow-y-auto">
         <button
           type="button"
           onClick={() => void copy()}

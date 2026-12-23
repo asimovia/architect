@@ -328,7 +328,7 @@ export function ClientsBlock(props: { active?: boolean } = {}) {
                     onInput={(e) => patchKeyDraft('muse', e.currentTarget.value)}
                     placeholder={t('paste the {name} API key', { name: 'Meta' })}
                     title={metaMuseKeyPresent() ? t('A key is already set — click Clear to replace it') : undefined}
-                    class="flex-1 min-w-0 bg-[#020617] border border-gray-700/40 rounded px-2.5 py-1.5 text-[12px] font-mono text-gray-100 focus:outline-none focus:border-emerald-500/55"
+                    class="flex-1 min-w-0 bg-[#0a0a0b] border border-gray-700/40 rounded px-2.5 py-1.5 text-[12px] font-mono text-gray-100 focus:outline-none focus:border-emerald-500/55"
                   />
                   <button
                     type="button"
@@ -403,7 +403,7 @@ export function ClientsBlock(props: { active?: boolean } = {}) {
                         onInput={(e) => patchKeyDraft(p.id, e.currentTarget.value)}
                         placeholder={t('paste the {name} API key', { name: p.label })}
                         title={p.keyPresent ? t('A key is already set — click Clear to replace it') : undefined}
-                        class="flex-1 min-w-0 bg-[#020617] border border-gray-700/40 rounded px-2.5 py-1.5 text-[12px] font-mono text-gray-100 focus:outline-none focus:border-emerald-500/55"
+                        class="flex-1 min-w-0 bg-[#0a0a0b] border border-gray-700/40 rounded px-2.5 py-1.5 text-[12px] font-mono text-gray-100 focus:outline-none focus:border-emerald-500/55"
                       />
                       <button
                         type="button"

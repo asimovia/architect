@@ -37,7 +37,7 @@ export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void
       disabled={props.disabled}
       onClick={() => props.onChange(!props.checked)}
       class="relative inline-flex flex-shrink-0 items-center h-5 w-9 rounded-full transition-colors duration-150 disabled:opacity-50"
-      style={{ background: props.checked ? 'var(--theme-accent-bright, #34d399)' : 'rgba(107,114,128,0.5)' }}
+      style={{ background: props.checked ? 'var(--theme-accent-bright, #a78bfa)' : 'rgba(113,113,122,0.5)' }}
     >
       <span
         class="inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform duration-150"

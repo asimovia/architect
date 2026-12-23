@@ -41,7 +41,7 @@ export default function AuthRequiredNotice(props: { text: string; ts?: string })
         <div
           role="alert"
           class="max-w-[460px] w-full rounded-xl border border-amber-500/50 px-5 py-4 text-center shadow-lg"
-          style={{ background: 'rgba(120, 53, 15, 0.28)' }}
+          style={{ background: 'rgba(113,63,18, 0.28)' }}
         >
           <p class="font-semibold text-amber-200 text-[15px]">{t('Claude Code is not signed in on this computer')}</p>
           <p class="mt-1.5 text-[12.5px] text-amber-100/80">

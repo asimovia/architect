@@ -163,8 +163,8 @@ export default function MemberDetailPanel(props: {
 
   return (
     <div class="fixed inset-0 z-50 flex justify-end" onClick={(e) => { if (e.target === e.currentTarget) props.onClose(); }}>
-      <div class="absolute inset-0 bg-[rgba(2,4,12,0.6)] backdrop-blur-sm" aria-hidden="true" />
-      <aside class="relative w-full max-w-xl h-full bg-[#0b1220] border-l border-gray-700/40 shadow-2xl flex flex-col">
+      <div class="absolute inset-0 bg-[rgba(10,10,11,0.6)] backdrop-blur-sm" aria-hidden="true" />
+      <aside class="relative w-full max-w-xl h-full bg-[#121214] border-l border-gray-700/40 shadow-2xl flex flex-col">
         <header class="flex items-center gap-2.5 px-4 py-3 border-b border-gray-800/60">
           <MemberAvatar name={memberName(member()) || props.memberId} />
           <div class="flex-1 min-w-0">

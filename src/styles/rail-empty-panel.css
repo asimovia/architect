@@ -14,7 +14,7 @@
   justify-content: center;
   padding: 32px 24px;
   /* 2026-06-19: black dashboard surface (not the bluish --bg-canvas gap). */
-  background: #0a0d12;
+  background: #0e0e10;
   color: var(--text-body);
 }
 .rail-empty-panel__inner {
@@ -30,20 +30,20 @@
   margin: 0;
   font-size: calc(18px * var(--fs-scale, 1));
   font-weight: 600;
-  color: var(--text-strong, #f3f4f6);
+  color: var(--text-strong, #f4f4f4);
   letter-spacing: 0.01em;
 }
 .rail-empty-panel__hint {
   margin: 0;
   font-size: calc(13px * var(--fs-scale, 1));
   line-height: 1.55;
-  color: var(--text-muted, #9ca3af);
+  color: var(--text-muted, #a1a1aa);
 }
 .rail-empty-panel__hint code {
   font-family: 'JetBrains Mono', monospace;
   font-size: calc(12px * var(--fs-scale, 1));
-  color: #cbd5e1;
-  background: rgba(148, 163, 184, 0.10);
+  color: #d4d4d8;
+  background: rgba(167,139,250, 0.10);
   padding: 1px 5px;
   border-radius: 3px;
 }
@@ -59,10 +59,10 @@
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
-  background: rgba(31, 41, 55, 0.55);
-  border: 1px solid rgba(75, 85, 99, 0.55);
+  background: rgba(38,38,43, 0.55);
+  border: 1px solid rgba(82,82,91, 0.55);
   border-radius: 6px;
-  color: #e5e7eb;
+  color: #e7e7e7;
   font-size: calc(12px * var(--fs-scale, 1));
   font-weight: 500;
   letter-spacing: 0.02em;
@@ -70,23 +70,23 @@
   transition: background 140ms, border-color 140ms, color 140ms;
 }
 .rail-empty-panel__btn:hover {
-  background: rgba(55, 65, 81, 0.65);
-  border-color: rgba(148, 163, 184, 0.70);
-  color: #f3f4f6;
+  background: rgba(52,52,59, 0.65);
+  border-color: rgba(167,139,250, 0.70);
+  color: #f4f4f4;
 }
 .rail-empty-panel__btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
 }
 .rail-empty-panel__btn.is-primary {
-  background: rgba(52, 211, 153, 0.14);
-  border-color: rgba(52, 211, 153, 0.45);
-  color: var(--theme-accent-bright, #6ee7b7);
+  background: rgba(167,139,250, 0.14);
+  border-color: rgba(167,139,250, 0.45);
+  color: var(--theme-accent-bright, #c4b5fd);
 }
 .rail-empty-panel__btn.is-primary:hover {
-  background: rgba(52, 211, 153, 0.22);
-  border-color: rgba(52, 211, 153, 0.80);
-  color: #d1fae5;
+  background: rgba(167,139,250, 0.22);
+  border-color: rgba(167,139,250, 0.80);
+  color: #f5f3ff;
 }
 
 .rail-empty-panel__notice {
@@ -100,4 +100,4 @@
   color: #fecaca;
 }
 .rail-empty-panel__notice strong { color: #fff; }
-.rail-empty-panel__notice span { color: var(--text-muted, #9ca3af); }
+.rail-empty-panel__notice span { color: var(--text-muted, #a1a1aa); }

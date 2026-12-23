@@ -66,7 +66,7 @@ export default function BootingPanel(): JSX.Element {
   return (
     <section
       class="h-full w-full flex items-center justify-center px-6"
-      style={{ background: '#0a0d12' }}
+      style={{ background: '#0e0e10' }}
     >
       <Show
         when={!failed()}

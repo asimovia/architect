@@ -244,9 +244,9 @@ export default function AgentCard(props: AgentCardProps) {
          *  glance). The ⇠N queue badge still appears when briefs wait. */}
         {(() => {
           const pillBorder = props.active
-            ? 'rgba(170, 180, 200, 0.65)'
-            : 'rgba(75, 85, 99, 0.45)';
-          const dimColor = props.active ? '#cbd5e1' : '#9ca3af';
+            ? 'rgba(161,161,170, 0.65)'
+            : 'rgba(82,82,91, 0.45)';
+          const dimColor = props.active ? '#d4d4d8' : '#a1a1aa';
           return (
             <span class="flex items-center gap-1 font-mono overflow-hidden flex-nowrap"
               style={{ 'font-size': 'var(--fs-meta, 10px)' }}
@@ -268,8 +268,8 @@ export default function AgentCard(props: AgentCardProps) {
                 <span
                   class="inline-flex items-center px-1.5 py-px rounded border flex-shrink-0"
                   style={{
-                    color: 'var(--theme-warn-bright, #fbbf24)',
-                    'border-color': 'rgba(251, 191, 36, 0.45)',
+                    color: 'var(--theme-warn-bright, #facc15)',
+                    'border-color': 'rgba(250,204,21, 0.45)',
                   }}
                   title={
                     (props.waiting!.length === 1 ? t('Holding 1 brief:') : t('Holding {n} briefs:', { n: props.waiting!.length })) + '\n' +

@@ -29,7 +29,7 @@ const ICON_PATHS: Record<string, JSX.Element> = {
 
 export function Head(props: { tone: 'green' | 'amber'; icon: 'spin' | 'warn' | 'clock' | 'check'; title: JSX.Element; sub: JSX.Element }): JSX.Element {
   const ring = props.tone === 'green' ? 'bg-emerald-500/15 border-emerald-500/30' : 'bg-amber-500/15 border-amber-500/30';
-  const c = props.tone === 'green' ? '#34d399' : '#fbbf24';
+  const c = props.tone === 'green' ? '#a78bfa' : '#facc15';
   const sw = props.icon === 'check' ? '2.4' : '2';
   return (
     <div class="flex items-center gap-2 mb-3">
@@ -54,7 +54,7 @@ export function StepView(props: { idx: number; sub?: string; onCancel: () => voi
         {STEPS.map((label, i) => {
           const done = i < props.idx, active = i === props.idx;
           const dot = done ? '✓' : active ? '◇' : '·';
-          const color = done ? '#34d399' : active ? '#fbbf24' : '#6b7280';
+          const color = done ? '#a78bfa' : active ? '#facc15' : '#71717a';
           return (
             <li class="flex items-center gap-2 text-[12.5px]">
               {/* dynamic: tri-state colour reflects per-step done/active/pending */}

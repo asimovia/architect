@@ -25,7 +25,7 @@ export type { ComboOption };
 
 const PANEL_CLASS =
   'fixed z-[60] max-h-[min(22rem,60vh)] overflow-y-auto rounded-md border border-gray-700/70 '
-  + 'bg-[#0b1220] shadow-2xl py-1';
+  + 'bg-[#121214] shadow-2xl py-1';
 
 export function Combo(props: {
   value: string;
@@ -119,7 +119,7 @@ export function Combo(props: {
         title={props.title}
         data-combo-value={props.value}
         class={props.class
-          ?? 'w-full flex items-center gap-2 bg-[#020617] border border-gray-700/40 rounded px-2.5 py-1.5 text-[13px] font-mono text-gray-100 hover:border-gray-600 focus:outline-none focus:border-emerald-500/55'}
+          ?? 'w-full flex items-center gap-2 bg-[#0a0a0b] border border-gray-700/40 rounded px-2.5 py-1.5 text-[13px] font-mono text-gray-100 hover:border-gray-600 focus:outline-none focus:border-emerald-500/55'}
       >
         <span class="flex-1 min-w-0 truncate text-left">{label()}</span>
         <svg class="w-3 h-3 flex-shrink-0 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">

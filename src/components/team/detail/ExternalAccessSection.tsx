@@ -125,7 +125,7 @@ export function ExternalAccessSection(props: {
                   class="px-2.5 py-1.5 text-[12px] font-mono border transition flex-shrink-0 disabled:opacity-50"
                   classList={{
                     'bg-emerald-500/12 border-emerald-500/60 text-white': !isExternal(),
-                    'bg-[rgba(11,18,32,0.5)] border-gray-700/40 text-gray-300 hover:text-gray-100': isExternal(),
+                    'bg-[rgba(18,18,20,0.5)] border-gray-700/40 text-gray-300 hover:text-gray-100': isExternal(),
                   }}
                 >{t('Internal')}</button>
               )}
@@ -138,7 +138,7 @@ export function ExternalAccessSection(props: {
               class="px-2.5 py-1.5 text-[12px] font-mono border transition flex-shrink-0 disabled:opacity-50"
               classList={{
                 'bg-sky-500/12 border-sky-500/60 text-white': isExternal(),
-                'bg-[rgba(11,18,32,0.5)] border-gray-700/40 text-gray-300 hover:text-gray-100': !isExternal(),
+                'bg-[rgba(18,18,20,0.5)] border-gray-700/40 text-gray-300 hover:text-gray-100': !isExternal(),
               }}
             >{t('External')}</button>
             <Show when={props.savingSection === 'exposure'}>
@@ -161,7 +161,7 @@ export function ExternalAccessSection(props: {
                 }
               >
                 <div class="flex gap-1.5 items-center">
-                  <code class="flex-1 min-w-0 truncate bg-[#020617] border border-gray-700/40 rounded px-2.5 py-1.5 text-[12px] font-mono text-gray-100 select-all">
+                  <code class="flex-1 min-w-0 truncate bg-[#0a0a0b] border border-gray-700/40 rounded px-2.5 py-1.5 text-[12px] font-mono text-gray-100 select-all">
                     {revealed() ? token() : TOKEN_MASK}
                   </code>
                   <button
@@ -231,7 +231,7 @@ export function ExternalAccessSection(props: {
                   </div>
                 </div>
                 <Show when={snippetOpen()}>
-                  <pre class="bg-[#020617] border border-gray-700/40 rounded px-2.5 py-2 text-[11px] font-mono leading-relaxed text-gray-200 overflow-x-auto whitespace-pre">
+                  <pre class="bg-[#0a0a0b] border border-gray-700/40 rounded px-2.5 py-2 text-[11px] font-mono leading-relaxed text-gray-200 overflow-x-auto whitespace-pre">
                     {snippet(revealed() ? (token() ?? '') : '<token — use Copy>')}
                   </pre>
                   <p class="text-[10px] text-gray-600 leading-snug">

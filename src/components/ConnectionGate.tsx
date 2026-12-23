@@ -185,7 +185,7 @@ function NoDaemon(props: { ports: number[]; onRetry: () => void }) {
       </Show>
 
       <ol class="space-y-3 mb-4">
-        <li class="bg-[rgba(11,18,32,0.6)] border border-gray-700/35 rounded-lg p-3.5">
+        <li class="bg-[rgba(18,18,20,0.6)] border border-gray-700/35 rounded-lg p-3.5">
           <div class="text-[13.5px] font-semibold text-gray-200 mb-1">{t('1. Is it running?')}</div>
           <CommandBlock>{runningCheckCommand(port())}</CommandBlock>
           <p class="text-[12px] text-gray-500 leading-relaxed mt-2">
@@ -218,7 +218,7 @@ function NoDaemon(props: { ports: number[]; onRetry: () => void }) {
           </Show>
         </li>
 
-        <li class="bg-[rgba(11,18,32,0.6)] border border-gray-700/35 rounded-lg p-3.5">
+        <li class="bg-[rgba(18,18,20,0.6)] border border-gray-700/35 rounded-lg p-3.5">
           <div class="text-[13.5px] font-semibold text-gray-200 mb-1">{t('2. Is its certificate valid?')}</div>
           <p class="text-[12px] text-gray-500 leading-relaxed mb-2">
             {rich(t('The same check, without {k} — this is the request the browser makes:'), {

@@ -24,7 +24,7 @@ export function QuotaExceededNotice(props: { text: string }) {
           <div
             role="alert"
             class="max-w-[420px] w-full rounded-xl border border-amber-500/50 px-5 py-4 text-center shadow-lg"
-            style={{ background: 'rgba(120, 53, 15, 0.28)' }}
+            style={{ background: 'rgba(113,63,18, 0.28)' }}
           >
             <div class="text-2xl leading-none" aria-hidden="true">⏳</div>
             <p class="mt-2 font-semibold text-amber-200 text-[15px]">

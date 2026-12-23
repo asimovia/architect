@@ -29,7 +29,7 @@ export function ChoiceButton(props: {
     <button
       type="button"
       onClick={props.onClick}
-      class="flex items-center gap-3.5 w-full bg-[rgba(11,18,32,0.6)] border border-gray-700/35 rounded-xl px-5 py-4 text-left transition hover:bg-[rgba(11,18,32,0.95)] hover:border-emerald-500/50 hover:translate-x-[2px]"
+      class="flex items-center gap-3.5 w-full bg-[rgba(18,18,20,0.6)] border border-gray-700/35 rounded-xl px-5 py-4 text-left transition hover:bg-[rgba(18,18,20,0.95)] hover:border-emerald-500/50 hover:translate-x-[2px]"
     >
       <div class="flex-1 min-w-0">
         <div class="text-[15px] font-semibold text-gray-200 mb-0.5">{props.title}</div>

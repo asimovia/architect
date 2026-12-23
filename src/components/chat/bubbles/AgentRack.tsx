@@ -10,11 +10,11 @@ import { For } from 'solid-js';
 export type RackState = 'working' | 'success' | 'partial' | 'failed' | 'unknown';
 
 const LED: Record<RackState, string> = {
-  working: 'rgb(52, 211, 153)',
-  success: 'rgb(52, 211, 153)',
-  partial: 'rgb(245, 158, 11)',
+  working: 'rgb(167,139,250)',
+  success: 'rgb(167,139,250)',
+  partial: 'rgb(250,204,21)',
   failed: 'rgb(239, 68, 68)',
-  unknown: 'rgb(156, 163, 175)',
+  unknown: 'rgb(161,161,170)',
 };
 
 const UNITS = [4, 10, 16];

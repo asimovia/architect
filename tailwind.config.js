@@ -15,6 +15,9 @@ export default {
       // prefer these semantic names over raw `gray-*` (which V80
       // remapped via legacy overrides in index.css).
       colors: {
+        // BRS-7 · house neutrals (zinc) behind every legacy gray-* utility
+        gray: { 50:'#fafafa',100:'#f4f4f5',200:'#e4e4e7',300:'#d4d4d8',400:'#a1a1aa',500:'#8b8b95',600:'#82828c',700:'#34343b',800:'#26262b',900:'#121214',950:'#0a0a0b' },
+        slate: { 50:'#fafafa',100:'#f4f4f5',200:'#e4e4e7',300:'#d4d4d8',400:'#a1a1aa',500:'#8b8b95',600:'#82828c',700:'#34343b',800:'#26262b',900:'#121214',950:'#0a0a0b' },
         canvas:       'var(--bg-canvas)',
         page:         'var(--bg-page)',
         panel:        'var(--bg-panel)',

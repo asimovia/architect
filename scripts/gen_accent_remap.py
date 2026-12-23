@@ -56,8 +56,15 @@ def selector(cls, prefix):
     if prefix == 'group-hover': return '.group:hover ' + esc
     return esc
 
-def value(prop, shade, op):
+def value(prop, shade, op, prefix=None):
     css_prop, var = PROP[prop]
+    # BRS-7 · tints (opacity variants) follow the bright accent (lilac in the
+    # house theme); only the solid 500/600 fill is the primary action colour.
+    if prop == 'bg' and op:
+        var = '--theme-accent-bright'
+    # hovering a solid primary fill goes to its hover tone, not to the text accent
+    if prop == 'bg' and op is None and prefix in ('hover', 'group-hover'):
+        return css_prop, 'var(--theme-accent-hover)'
     # solid background: brighter shades (300/400) read as the bright accent.
     if prop == 'bg' and op is None and int(shade) <= 400:
         var = '--theme-accent-bright'
@@ -75,7 +82,7 @@ def main():
         prop = m.group('prop')
         shade = m.group('shade')
         op = m.group('op')
-        css_prop, val = value(prop, shade, op)
+        css_prop, val = value(prop, shade, op, prefix)
         rules[selector(cls, prefix)] = f'{css_prop}: {val} !important;'
 
     lines = [

@@ -27,7 +27,7 @@ export default function NamePicker(props: {
         placeholder="my-project"
         autocomplete="off"
         spellcheck={false}
-        class="w-full bg-[rgba(11,18,32,0.6)] border border-gray-700/50 rounded-lg px-3.5 py-3 text-[14px] font-mono text-gray-100 focus:outline-none focus:border-emerald-500/60 focus:bg-[rgba(11,18,32,0.85)] placeholder:text-gray-500"
+        class="w-full bg-[rgba(18,18,20,0.6)] border border-gray-700/50 rounded-lg px-3.5 py-3 text-[14px] font-mono text-gray-100 focus:outline-none focus:border-emerald-500/60 focus:bg-[rgba(18,18,20,0.85)] placeholder:text-gray-500"
       />
     </WizardStep>
   );

@@ -39,7 +39,7 @@ function verboseOverride(): boolean {
 }
 
 function fmt(level: string, args: unknown[]): unknown[] {
-  return [`%c[architect:${level}]`, 'color:#34d399;font-weight:600', ...args];
+  return [`%c[architect:${level}]`, 'color:#a78bfa;font-weight:600', ...args];
 }
 
 // py-1.10.17 — Debug stream sink. A separate module
@@ -126,7 +126,7 @@ function quotaLine(args: unknown[]): string | null {
 }
 
 const QUOTA_STYLE =
-  'background:#78350a;color:#fde68a;font-weight:700;padding:2px 10px;border-radius:9999px';
+  'background:#713f12;color:#fef08a;font-weight:700;padding:2px 10px;border-radius:9999px';
 
 function emitQuota(level: 'warn' | 'error', line: string): void {
   if (level === 'warn') console.warn(`%c${line}`, QUOTA_STYLE);

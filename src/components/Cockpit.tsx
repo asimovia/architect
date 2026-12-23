@@ -208,9 +208,9 @@ function RevalidatingChip(props: { show: boolean }) {
       <div
         class="absolute top-1.5 right-3 z-10 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider pointer-events-none"
         style={{
-          background: 'rgba(17,24,39,0.75)',
-          border: '1px solid color-mix(in srgb, var(--theme-accent-bright, #34d399) 30%, transparent)',
-          color: 'var(--theme-accent-bright, #34d399)',
+          background: 'rgba(24,24,27,0.75)',
+          border: '1px solid color-mix(in srgb, var(--theme-accent-bright, #a78bfa) 30%, transparent)',
+          color: 'var(--theme-accent-bright, #a78bfa)',
         }}
         aria-live="polite"
       >

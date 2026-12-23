@@ -23,7 +23,7 @@ import {
 } from '~/lib/theme-presets';
 
 const STORE_KEY = 'mc-theme-v1';
-const DEFAULT_THEME_ID: ThemeId = 'emerald';
+const DEFAULT_THEME_ID: ThemeId = 'house';
 const DEFAULT_SIZE_ID: SizeId = 'default';
 const DEFAULT_CHAT_PALETTE: ChatPaletteId = 'colorful';
 
@@ -49,9 +49,13 @@ function loadFromStorage(): PersistedTheme {
       sizeId?: string;
       chatPalette?: string;
       overrides?: unknown;
+      v?: number;
     };
+    // BRS-7 · 'emerald' was the default before the house theme; a choice saved
+    // before v2 moves to the house theme once (an explicit pick after that stays).
+    const legacyDefault = parsed.themeId === 'emerald' && parsed.v !== 2;
     return {
-      themeId: isThemeId(parsed.themeId) ? parsed.themeId : DEFAULT_THEME_ID,
+      themeId: legacyDefault ? DEFAULT_THEME_ID : isThemeId(parsed.themeId) ? parsed.themeId : DEFAULT_THEME_ID,
       sizeId: isSizeId(parsed.sizeId) ? parsed.sizeId : DEFAULT_SIZE_ID,
       chatPalette: isChatPalette(parsed.chatPalette) ? parsed.chatPalette : DEFAULT_CHAT_PALETTE,
       overrides:
@@ -65,7 +69,7 @@ function loadFromStorage(): PersistedTheme {
 }
 
 function isThemeId(s: unknown): s is ThemeId {
-  return s === 'emerald' || s === 'indigo' || s === 'amber' || s === 'slate';
+  return s === 'house' || s === 'emerald' || s === 'indigo' || s === 'amber' || s === 'slate';
 }
 
 function isSizeId(s: unknown): s is SizeId {
@@ -92,7 +96,7 @@ function sanitiseOverrides(raw: Record<string, unknown>): Record<string, string>
 
 function persist(state: PersistedTheme): void {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    localStorage.setItem(STORE_KEY, JSON.stringify({ ...state, v: 2 }));
   } catch {
     /* quota */
   }
