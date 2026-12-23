@@ -143,12 +143,8 @@ export default function Header() {
         {/* LEFT — logo (V63: click → About modal with build version) */}
         <button type="button" class="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 transition-colors mk-logo" title={t('MeshKore Architect — click for build info')} onClick={openAboutModal}>
           <svg class="w-4 h-4" style={{ color: "#0a0a0b" }} viewBox="0 0 24 24" aria-hidden="true">
-            <g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none">
-              <line x1="12" y1="12" x2="12" y2="3.5" /><line x1="12" y1="12" x2="20.5" y2="12" /><line x1="12" y1="12" x2="12" y2="20.5" /><line x1="12" y1="12" x2="3.5" y2="12" />
-            </g>
-            <g fill="currentColor">
-              <circle cx="12" cy="3.5" r="2" /><circle cx="20.5" cy="12" r="2" /><circle cx="12" cy="20.5" r="2" /><circle cx="3.5" cy="12" r="2" /><circle cx="12" cy="12" r="2.8" />
-            </g>
+            <path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M12 3.9l7.27 4.2v8.4L12 20.7l-7.27-4.2V8.1z" />
+            <path fill="currentColor" d="M12 8.4l3.38 1.95v3.9L12 16.2l-3.38-1.95v-3.9zM12 1.3a2.6 2.6 0 1 1 0 5.2 2.6 2.6 0 0 1 0-5.2zM19.27 13.9a2.6 2.6 0 1 1 0 5.2 2.6 2.6 0 0 1 0-5.2zM4.73 13.9a2.6 2.6 0 1 1 0 5.2 2.6 2.6 0 0 1 0-5.2z" />
           </svg>
         </button>
 
